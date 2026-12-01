@@ -164,10 +164,10 @@ export const features = [
       "Trained quality inspectors conduct batch checks so buyers receive clearly graded merchandise.",
   },
   {
-    title: "Fast Loading & Delivery",
+    title: "Order preparation",
     icon: "zap",
     description:
-      "Efficient sorting and reliable logistics allow us to load containers in as fast as 7 days after order placement.",
+      "Sorting and packing usually take 7–14 days after we confirm your advance payment. Transit time is additional.",
   },
   {
     title: "Export Experience Since 2012",
@@ -202,7 +202,7 @@ export const orderSteps = [
     icon: "check-circle-2",
     title: "Confirm Order",
     description:
-      "Choose your products, confirm quantities, and confirm the deposit and payment schedule in your pro forma invoice.",
+      "Choose your products, confirm quantities, and confirm the advance and payment schedule in your pro forma invoice.",
   },
   {
     num: "04",

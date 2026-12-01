@@ -207,13 +207,12 @@ describe("translation integrity and server/client boundaries", () => {
       "Kate Spade",
       "Champion",
       "Mango",
-      "North Face",
+      "The North Face",
       "Under Armour",
       "Gap",
       "Nike",
       "Herschel",
       "JanSport",
-      "NF",
       "Western Union",
       "Samsonite",
       "Tumi",
@@ -349,12 +348,12 @@ describe("translation integrity and server/client boundaries", () => {
       companyStats.foundedYear,
     );
     expect(getLocalizedData(companyStats, "id").facilitySize).toBe("15.000 m²");
-    expect(getTranslator("id")("100 bales (4,500 kg)")).toBe("100 bal (4.500 kg)");
+    expect(getTranslator("id")("~8,500 pairs")).toContain("8.500");
     for (const locale of translatedLocales) {
       const t = getTranslator(locale);
       expect(t("A/B/C")).toBe("A/B/C");
       expect(t("Michael Kors")).toBe("Michael Kors");
-      expect(t("100 bales (4,500 kg)")).toContain("100");
+      expect(t("Clothing from 100 bales")).toContain("100");
       expect(getLocalizedData(productsData, locale).every((product) => product.category !== "WHOLESALE")).toBe(true);
     }
   });
@@ -398,7 +397,7 @@ describe("translation integrity and server/client boundaries", () => {
       for (const [key, value] of Object.entries(messages))
         expect(value, key).not.toMatch(/\b\d{1,3}(?:,\d{3})+\b/);
     }
-    for (const key of ["12–18 pcs", "25–30 kg", "7–14 days"])
+    for (const key of ["12–18 pcs", "20–30 kg", "7–14 days"])
       expect(getTranslator("ar")(key), key).toMatch(/من \d+ إلى \d+/);
   });
   it("ships only the form/header copy to client components", () => {

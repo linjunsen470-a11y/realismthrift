@@ -43,15 +43,11 @@ export function LatestBlogSection({
         </div>
 
         {posts.length ? (
-          <>
-            <div className="rt-news-grid">
-              {posts.map((post) => (
-                <div key={post._id} lang="en" dir="ltr">
-                  <BlogCard post={post} />
-                </div>
-              ))}
-            </div>
-          </>
+          <div className="rt-news-grid">
+            {posts.map((post) => (
+              <BlogCard key={post._id} post={post} locale={locale} />
+            ))}
+          </div>
         ) : (
           <div className="rt-empty-state">
             <h3>{t("Articles coming soon")}</h3>

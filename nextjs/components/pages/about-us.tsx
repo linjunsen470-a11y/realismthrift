@@ -477,7 +477,7 @@ export default function AboutUsPage({
             <Image
               src="/images/about/loading-dock-premium.webp"
               alt={t(
-                "RealismThrift Efficient Loading Dock - Fast 7-Day Container Shipment and Export Logistics of Second Hand Goods to Global Ports",
+                "RealismThrift loading dock for containers of second-hand goods",
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
@@ -665,13 +665,13 @@ export default function AboutUsPage({
                 {
                   title: t("Secure Payment"),
                   desc: t(
-                    "Standard 30% deposit and 70% balance payment terms via T/T or Western Union.",
+                    "Our standard terms are 30% of the order price in advance and the remaining 70% before shipment by bank transfer (T/T) or Western Union.",
                   ),
                 },
                 {
-                  title: t("Fast Loading"),
+                  title: t("Order preparation"),
                   desc: t(
-                    "Container loading in as fast as 7 days after order confirmation.",
+                    "Sorting and packing usually take 7–14 days after we confirm your advance payment. Transit time is additional.",
                   ),
                 },
               ].map((cert) => (

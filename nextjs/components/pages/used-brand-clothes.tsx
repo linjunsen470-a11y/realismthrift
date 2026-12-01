@@ -63,7 +63,15 @@ export default function UsedBrandClothesPage({
   locale = "en",
 }: { locale?: Locale } = {}) {
   const t = getTranslator(locale);
+  const whatsappMessage = t(
+    "Hi, I'd like to buy second-hand branded clothing in bulk. Could you send me your price list?",
+  );
+  const whatsappHref = `https://wa.me/8617279444062?text=${encodeURIComponent(whatsappMessage)}`;
   const companyStats = getLocalizedData(englishCompanyStats, locale);
+  const priceFormat = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const clothesStandards = [
     {
       icon: <XCircle className="w-5 h-5 text-[#C0392B]" />,
@@ -123,7 +131,7 @@ export default function UsedBrandClothesPage({
     },
     {
       icon: <CheckCircle2 className="w-5 h-5 text-[#27AE60]" />,
-      title: t("Photo Verified"),
+      title: t("Photos for buyer review"),
       desc: t("Pre-shipment photos sent to buyer for approval"),
       isNegative: false,
     },
@@ -153,9 +161,9 @@ export default function UsedBrandClothesPage({
     },
     {
       icon: <Zap className="w-6 h-6 text-[#C0392B]" />,
-      title: t("Fast Lead Time"),
+      title: t("Order preparation"),
       desc: t(
-        "Orders ready in 7–14 days. Large ready-stock inventory for immediate dispatch.",
+        "Sorting and packing usually take 7–14 days after we confirm your advance payment. Transit time is additional.",
       ),
     },
   ];
@@ -163,7 +171,7 @@ export default function UsedBrandClothesPage({
     {
       q: t("What is the minimum order quantity?"),
       a: t(
-        "Our minimum order is 100 bales (approximately 4,500 kg). For brand-specific orders, the MOQ is 200 bales.",
+        "Most clothing categories start at 100 bales. Nike or Adidas lots start at 200 bales and bulk Grade C mixes at 500. Total weight depends on the bale size.",
       ),
     },
     {
@@ -181,7 +189,7 @@ export default function UsedBrandClothesPage({
     {
       q: t("What payment methods do you accept?"),
       a: t(
-        "We accept T/T (30% deposit), Western Union, and L/C for large orders.",
+        "We accept T/T (30% advance payment), Western Union, and L/C for large orders.",
       ),
     },
   ];
@@ -260,7 +268,7 @@ export default function UsedBrandClothesPage({
                 {t("GET PRICE NOW →")}
               </a>
               <a
-                href={`https://wa.me/8617279444062?text=${encodeURIComponent(t("Hi, I want to wholesale used brand clothes. Can I get a price list?"))}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-[#137a3c] text-white font-montserrat font-bold text-[0.875rem] px-6 md:px-8 py-3 md:py-[0.875rem] rounded-[3px] no-underline hover:bg-[#106631] transition-colors whitespace-nowrap"
@@ -276,11 +284,11 @@ export default function UsedBrandClothesPage({
       <div className="bg-[#C0392B] py-4">
         <div className="max-w-[1280px] mx-auto px-8 flex flex-wrap gap-6 justify-around items-center">
           {[
-            { num: "200+", label: t("Brands Available") },
+            { num: <bdi dir="ltr">200+</bdi>, label: t("Brands Available") },
             { num: t("A/B/C"), label: t("Quality Grades") },
             { num: t("100 bales"), label: t("Min. Order") },
-            { num: t("7–14 days"), label: t("Lead Time") },
-            { num: companyStats.countriesCount, label: t("Export Countries") },
+            { num: t("7–14 days"), label: t("Order preparation") },
+            { num: <bdi dir="ltr">{companyStats.countriesCount}</bdi>, label: t("Export Countries") },
             { num: t("Since 2012"), label: t("Experience") },
           ].map((stat, i) => (
             <div key={i} className="text-center text-white">
@@ -727,9 +735,9 @@ export default function UsedBrandClothesPage({
                     <tbody>
                       {[
                         [t("Bale weight"), t("25 / 45 / 70 kg options")],
-                        [t("Bale size"), t("75×40×35 cm (standard)")],
-                        [t("20GP capacity"), t("~280 bales (~13 tons)")],
-                        [t("40HQ capacity"), t("~580 bales (~28 tons)")],
+                        [t("Bale size"), t("Approx. 75 × 40 × 35–40 cm per 45 kg bale")],
+                        [t("20 ft standard container (45 kg bales)"), t("~280 bales")],
+                        [t("40 ft high-cube container (45 kg bales)"), t("~580 bales")],
                         [t("Custom packing"), t("Available on request")],
                       ].map(([label, val]) => (
                         <tr key={label} className="border-b border-[#e8e8e8]">
@@ -870,7 +878,7 @@ export default function UsedBrandClothesPage({
                 {
                   title: t("Used Brand Jackets"),
                   img: "/images/clothes/balenciaga-graffiti-denim-jacket-light-blue.webp",
-                  desc: t("North Face, Nike, Adidas"),
+                  desc: t("The North Face, Nike, Adidas"),
                   spec: t("30kg/bale"),
                 },
                 {
@@ -961,7 +969,7 @@ export default function UsedBrandClothesPage({
                       {t("MOQ")}
                     </th>
                     <th className="p-[0.875rem_1rem] text-center text-[#F0B429] font-montserrat font-bold">
-                      {t("Price Range")}
+                      {t("Price Range")} <bdi dir="ltr">(USD/kg)</bdi>
                     </th>
                   </tr>
                 </thead>
@@ -973,7 +981,7 @@ export default function UsedBrandClothesPage({
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("45 kg"),
                         t("100 bales"),
-                        "$1.8–$2.5/kg",
+                        priceFormat.formatRange(1.8, 2.5),
                         "bg-white",
                       ],
                       [
@@ -981,7 +989,7 @@ export default function UsedBrandClothesPage({
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("45 kg"),
                         t("200 bales"),
-                        "$3.5–$5.0/kg",
+                        priceFormat.formatRange(3.5, 5),
                         "bg-[#FAFAFA]",
                       ],
                       [
@@ -989,7 +997,7 @@ export default function UsedBrandClothesPage({
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("45 kg"),
                         t("100 bales"),
-                        "$2.0–$3.0/kg",
+                        priceFormat.formatRange(2, 3),
                         "bg-white",
                       ],
                       [
@@ -997,7 +1005,7 @@ export default function UsedBrandClothesPage({
                         { label: t("A/B"), bg: "bg-[#C0392B]" },
                         t("30 kg"),
                         t("100 bales"),
-                        "$2.5–$4.0/kg",
+                        priceFormat.formatRange(2.5, 4),
                         "bg-[#FAFAFA]",
                       ],
                       [
@@ -1005,7 +1013,7 @@ export default function UsedBrandClothesPage({
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("25 kg"),
                         t("100 bales"),
-                        "$1.5–$2.2/kg",
+                        priceFormat.formatRange(1.5, 2.2),
                         "bg-white",
                       ],
                       [
@@ -1013,7 +1021,7 @@ export default function UsedBrandClothesPage({
                         { label: t("B"), bg: "bg-[#F0B429]" },
                         t("45 kg"),
                         t("100 bales"),
-                        "$0.8–$1.2/kg",
+                        priceFormat.formatRange(0.8, 1.2),
                         "bg-[#FAFAFA]",
                       ],
                       [
@@ -1021,7 +1029,7 @@ export default function UsedBrandClothesPage({
                         { label: t("C"), bg: "bg-[#C0392B]" },
                         t("45 kg"),
                         t("500 bales"),
-                        "$0.3–$0.6/kg",
+                        priceFormat.formatRange(0.3, 0.6),
                         "bg-white",
                       ],
                     ] as [
@@ -1056,7 +1064,7 @@ export default function UsedBrandClothesPage({
                         </span>
                       </td>
                       <td className="p-[0.75rem_1rem] text-center text-[#C0392B] font-bold">
-                        {price}
+                        <bdo dir="ltr">{price}</bdo>
                       </td>
                     </tr>
                   ))}
@@ -1107,7 +1115,7 @@ export default function UsedBrandClothesPage({
                   variant="sidebar"
                 />
                 <a
-                  href={`https://wa.me/8617279444062?text=${encodeURIComponent(t("Hi, I want to wholesale used brand clothes. Can I get a price list?"))}`}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-[0.5rem] bg-[#137a3c] text-white p-[0.625rem] rounded-[3px] no-underline font-montserrat font-bold text-[0.8125rem] mt-[0.75rem] hover:bg-[#106631] transition-colors"
@@ -1123,10 +1131,10 @@ export default function UsedBrandClothesPage({
                 {t("Quick Specs")}
               </h4>
               {[
-                ["MOQ", t("100 bales (4,500 kg)")],
+                [t("MOQ"), t("Clothing from 100 bales")],
                 [t("Bale Weight"), t("25–70 kg/bale")],
                 [t("Quality"), t("A / B / C Grade")],
-                [t("Lead Time"), t("7–14 days")],
+                [t("Order preparation"), t("7–14 days")],
                 [t("Payment"), t("T/T, Western Union")],
                 [t("Shipping"), t("FOB Guangzhou / CIF")],
                 [t("Quality Check"), t("6-Point Inspection")],
@@ -1199,9 +1207,7 @@ export default function UsedBrandClothesPage({
         description={t(
           "Request a free wholesale price quotation. Our sales team speaks English, French, Spanish, and Swahili.",
         )}
-        whatsappMessage={t(
-          "Hi, I want to wholesale used brand clothes. Can I get a price list?",
-        )}
+        whatsappMessage={whatsappMessage}
       />
     </div>
   );

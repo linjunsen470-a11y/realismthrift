@@ -178,7 +178,7 @@ export default async function Home({
     {
       question: t("What are your payment methods?"),
       answer: t(
-        "We accept T/T (bank transfer), L/C (letter of credit), and Western Union. Confirm the deposit and balance schedule in your pro forma invoice before payment.",
+        "We accept T/T (bank transfer), L/C (letter of credit), and Western Union. Confirm the payment schedule for the advance and balance in your pro forma invoice before payment.",
       ),
     },
     {
@@ -693,7 +693,7 @@ export default async function Home({
                   <div>
                     <div className="rt-contact-info-label">{label}</div>
                     {href ? (
-                      <a href={href} className="rt-contact-info-link">
+                      <a href={href} className="rt-contact-info-link" dir="ltr">
                         {value}
                       </a>
                     ) : (

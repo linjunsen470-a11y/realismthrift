@@ -122,7 +122,7 @@ export const staticSearchEntries: SearchEntry[] = [
     type: "page",
     title: "How To Order",
     description:
-      "Learn the full order process, from inquiry and quotation to deposit, loading, and shipment.",
+      "Learn the full order process, from inquiry and quotation to advance payment, loading, and shipment.",
     href: "/how-to-order",
     keywords: [
       "cara memesan",
@@ -306,7 +306,7 @@ export const staticSearchEntries: SearchEntry[] = [
     type: "faq",
     title: "Payment terms",
     description:
-      "Review accepted payment methods including deposit terms and balance before shipment.",
+      "Review accepted payment methods including the advance payment and balance due before shipment.",
     href: "/faq",
     keywords: [
       "pembayaran",

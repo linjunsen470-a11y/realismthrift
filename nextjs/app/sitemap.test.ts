@@ -25,7 +25,7 @@ it("lists each published translation with reciprocal alternates and its own publ
       expect(entry?.alternates?.languages).toEqual(languageAlternates(path));
       if (path === "/privacy-policy")
         expect(entry?.lastModified).toEqual(
-          new Date(locale === "en" || locale === "id" ? "2026-11-18" : "2026-11-20"),
+          new Date("2026-12-01"),
         );
     }
   }
@@ -36,12 +36,12 @@ it("lists each published translation with reciprocal alternates and its own publ
 });
 
 
-it("records substantive translation corrections without advancing every page to today", async () => {
+it("dates the revised wholesale pages separately from the blog index", async () => {
   const entries = await sitemap();
   const date = (path: string) => entries.find(entry => entry.url.endsWith(path))?.lastModified;
-  expect(date("/fr/how-to-order")).toEqual(new Date("2026-11-20"));
-  expect(date("/id")).toEqual(new Date("2026-11-20"));
-  expect(date("/id/faq")).toEqual(new Date("2026-11-08"));
+  expect(date("/fr/how-to-order")).toEqual(new Date("2026-12-01"));
+  expect(date("/id")).toEqual(new Date("2026-12-01"));
+  expect(date("/blog")).toEqual(new Date("2026-04-27"));
 });
 
 it("propagates CMS failures instead of publishing an incomplete sitemap", async () => {

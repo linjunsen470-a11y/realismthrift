@@ -73,6 +73,14 @@ test("all published core URLs have translated server HTML and reciprocal SEO", a
           expect(html, url).toContain(getTranslator(locale)("Sample Orders Available"));
           expect(html, url).not.toContain("Free Samples");
         }
+        if (path === "/used-brand-clothes") {
+          const price = new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+          expect(html, url).toContain("(USD/kg)");
+          expect(html, url).toContain(price.formatRange(1.8, 2.5));
+        }
         if (locale !== "en") {
           expect(html, url).not.toMatch(
             /(?:alt|aria-label)="(?:Inquire about|RealismThrift Wholesale )/u,
@@ -272,10 +280,44 @@ test("Arabic labels use normal tracking and quantity ranges retain their meaning
   await expect(page.locator('aside bdi[dir="ltr"]').filter({ hasText: "+86 17279444062" }))
     .toHaveCSS("direction", "ltr");
   await page.goto("/ar/how-to-order");
-  await expect(page.locator("main")).toContainText(getTranslator("ar")("≥100 Bales"));
+  await expect(page.locator("main")).toContainText(getTranslator("ar")("Clothing from 100 bales"));
   await expect(page.locator("main")).not.toContainText(/≥|≤/);
   await page.goto("/ar/used-brand-shoes");
-  await expect(page.locator("main")).toContainText(getTranslator("ar")("25–30 kg"));
+  await expect(page.locator("main")).toContainText(getTranslator("ar")("20–30 kg"));
+});
+
+test("Arabic contact numbers and wholesale price ranges read left to right", async ({ page }) => {
+  for (const path of ["/ar", "/ar/contact-us"]) {
+    await page.goto(path);
+    const numberLinks = page.getByRole("link", { name: "+86 17279444062", exact: true });
+    await expect(numberLinks).toHaveCount(4);
+    for (const link of await numberLinks.all()) {
+      await expect(link).toHaveCSS("direction", "ltr");
+    }
+  }
+
+  await page.goto("/ar/used-brand-clothes");
+  const prices = page.getByRole("table").filter({
+    has: page.getByRole("columnheader", { name: /USD/ }),
+  });
+  const firstPrice = prices.locator("tbody tr").first().locator("td").last();
+  const format = new Intl.NumberFormat("ar", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const lower = format.format(1.8);
+  const upper = format.format(2.5);
+  await expect(firstPrice).toContainText(lower);
+  await expect(firstPrice).toContainText(upper);
+  const lowerAppearsFirst = await firstPrice.locator("bdo").evaluate((price, [low, high]) => {
+    const text = price.firstChild as Text;
+    const leftEdge = (number: string) => {
+      const index = text.data.indexOf(number);
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + number.length);
+      return range.getBoundingClientRect().left;
+    };
+    return leftEdge(low) < leftEdge(high);
+  }, [lower, upper]);
+  expect(lowerAppearsFirst).toBe(true);
 });
 
 test("confirmed factory and DiDi addresses are localized and retain copyable English and Chinese navigation text", async ({

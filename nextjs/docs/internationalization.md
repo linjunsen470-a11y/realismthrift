@@ -73,7 +73,8 @@ Add interactive copy to the client allowlist. Remove unused keys from all six
 inventory/dictionary files together. When adding a page, update the route allowlist,
 localized registry and sitemap dates. Advertise only translations that exist.
 
-Sanity article cards explicitly use `lang="en" dir="ltr"`. Search accepts common
+Sanity article titles, excerpts and image descriptions use `lang="en" dir="ltr"`.
+Homepage card actions, screen-reader labels and dates use the storefront language. Search accepts common
 product/support terms in all six languages. `/search?lang=id&q=...` keeps the
 English search UI while returning translated core-page links. Blog links remain
 English; search pages use noindex.

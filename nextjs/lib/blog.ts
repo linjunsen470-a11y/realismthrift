@@ -1,6 +1,7 @@
 import { defineQuery } from "next-sanity";
 import { BlogPostCard, BlogPostDetail } from "@/types";
 import { sanityFetch } from "@/lib/sanity/live";
+import type { Locale } from "@/lib/i18n/routing";
 
 const latestPostsQuery = defineQuery(`*[
   _type == "post" && defined(slug.current) && defined(publishedAt) &&
@@ -122,8 +123,9 @@ export async function getPrevNextPosts(publishedAt: string): Promise<{
   return data || { prev: null, next: null };
 }
 
-export function formatBlogDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
+export function formatBlogDate(date: string, locale: Locale = "en") {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
     month: "short",
     day: "numeric",
     year: "numeric",

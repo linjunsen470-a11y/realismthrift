@@ -56,6 +56,10 @@ export default function UsedBrandBagPage({
   locale = "en",
 }: { locale?: Locale } = {}) {
   const t = getTranslator(locale);
+  const whatsappMessage = t(
+    "Hi, I'd like to buy second-hand branded bags in bulk. Could you send me your price list?",
+  );
+  const whatsappHref = `https://wa.me/8617279444062?text=${encodeURIComponent(whatsappMessage)}`;
   const companyStats = getLocalizedData(englishCompanyStats, locale);
   const bagStandards = [
     {
@@ -142,7 +146,7 @@ export default function UsedBrandBagPage({
     },
     {
       icon: <Camera className="w-6 h-6 text-brand-gold" />,
-      title: t("Photo Verification"),
+      title: t("Review order photos"),
       desc: t(
         "Live photos and videos of your specific order sent before shipment.",
       ),
@@ -232,7 +236,7 @@ export default function UsedBrandBagPage({
                 {t("Get Price Now →")}
               </a>
               <a
-                href="https://wa.me/8617279444062"
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-white/10 border border-white/30 text-white px-6 md:px-10 py-3 md:py-4 rounded-[3px] font-semibold font-montserrat text-[0.9rem] hover:bg-white/20 transition-all whitespace-nowrap"
@@ -248,13 +252,13 @@ export default function UsedBrandBagPage({
       <div className="bg-[#8B6914] py-4">
         <div className="max-w-[1280px] mx-auto px-8 flex flex-wrap gap-6 justify-around items-center">
           {[
-            { num: "20+", label: t("Bag Brands") },
+            { num: <bdi dir="ltr">20+</bdi>, label: t("Bag Brands") },
             { num: t("A-Grade"), label: t("Quality Standard") },
             { num: t("38kg"), label: t("Per Sack") },
-            { num: t("100 PCS"), label: t("MOQ") },
+            { num: t("100 or 200 pieces"), label: t("MOQ") },
             { num: t("Cleaned"), label: t("Before Packing") },
           ].map((stat) => (
-            <div key={stat.num} className="text-center text-white">
+            <div key={stat.label} className="text-center text-white">
               <div className="font-montserrat font-black text-[1.25rem]">
                 {stat.num}
               </div>
@@ -324,7 +328,7 @@ export default function UsedBrandBagPage({
                 {
                   title: t("Used Brand Backpacks"),
                   img: "/images/bags/bbags.webp",
-                  desc: t("Herschel, JanSport, NF"),
+                  desc: t("Herschel, JanSport, The North Face"),
                   spec: t("35kg/sack (~40 pcs)"),
                 },
                 {
@@ -565,7 +569,7 @@ export default function UsedBrandBagPage({
                       {t("20ft Load")}
                     </th>
                     <th className="p-[0.875rem_1rem] text-left font-montserrat">
-                      {t("40ft Load")}
+                      {t("40 ft high-cube load")}
                     </th>
                   </tr>
                 </thead>
@@ -674,7 +678,7 @@ export default function UsedBrandBagPage({
 
             <div className="mt-[1.25rem]">
               <a
-                href={`https://wa.me/8617279444062?text=${encodeURIComponent(t("Hi, I want to wholesale used brand bags. Can I get a price list?"))}`}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 bg-[#137a3c] text-white py-3 rounded-[3px] no-underline font-montserrat font-bold text-[0.875rem] hover:bg-[#106631] transition-colors"
@@ -692,11 +696,9 @@ export default function UsedBrandBagPage({
         locale={locale}
         title={t("Ready to Order Used Brand Bags?")}
         description={t(
-          "Minimum 100 pieces. Free pre-shipment photos and videos. Worldwide shipping available.",
+          "Minimum order: 100 bags per sorted category or 200 for mixed lots. Free pre-shipment photos and videos. Worldwide shipping available.",
         )}
-        whatsappMessage={t(
-          "Hi, I want to wholesale used brand bags. Can I get a price list?",
-        )}
+        whatsappMessage={whatsappMessage}
       />
     </div>
   );

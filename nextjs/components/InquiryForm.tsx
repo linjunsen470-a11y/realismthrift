@@ -288,8 +288,8 @@ export function InquiryForm({
         <select id={`${formId}-quantity`} name="quantity">
           <option value="">{t("Select quantity...")}</option>
           <option value="100bales">{t("100+ bales of clothes")}</option>
-          <option value="shoes">{t("Shoes — specify pairs below")}</option>
-          <option value="bags">{t("Bags — specify pieces below")}</option>
+          <option value="shoes">{t("Shoes — enter the number of pairs below")}</option>
+          <option value="bags">{t("Bags — enter the number of bags below")}</option>
           <option value="trial">{t("Trial order — confirm minimum")}</option>
           <option value="20ft">{t("One 20ft container")}</option>
           <option value="40ft">{t("One 40ft container")}</option>

@@ -169,6 +169,7 @@ export default function ContactUsPage({
                 </div>
                 <a
                   href={item.l}
+                  dir={item.l === companyLocation.mapsUrl ? undefined : "ltr"}
                   target={
                     item.l === companyLocation.mapsUrl ? "_blank" : undefined
                   }
@@ -281,7 +282,7 @@ export default function ContactUsPage({
             <div className="rt-section-divider center mb-6" />
             <p className="text-[#666] text-[0.9375rem] max-w-[640px] mx-auto font-open-sans italic">
               {t(
-                "Our products reach buyers across 6 continents. Find your regional sales expertise below for localized wholesale solutions.",
+                "We serve buyers across six continents. Find your region below and contact our sales team to discuss your market.",
               )}
             </p>
           </div>
