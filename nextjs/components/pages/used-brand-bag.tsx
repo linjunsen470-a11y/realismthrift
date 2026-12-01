@@ -33,7 +33,7 @@ export function getPageMetadata(locale: Locale = "en") {
   const t = getTranslator(locale);
   return localizeMetadata(
     createPageMetadata({
-      title: t("Used Brand Bags Wholesale | Coach & MK Bags"),
+      title: t("Used Brand Bags Wholesale | Coach & Michael Kors Bags"),
       description: t(
         "Wholesale exporter of sorted second-hand branded handbags, backpacks, and luggage. Coach, Michael Kors, Kate Spade. 6-point inspection and export packing.",
       ),
@@ -254,7 +254,7 @@ export default function UsedBrandBagPage({
           {[
             { num: <bdi dir="ltr">20+</bdi>, label: t("Bag Brands") },
             { num: t("A-Grade"), label: t("Quality Standard") },
-            { num: t("38kg"), label: t("Per Sack") },
+            { num: t("35–40 kg"), label: t("Per Sack") },
             { num: t("100 or 200 pieces"), label: t("MOQ") },
             { num: t("Cleaned"), label: t("Before Packing") },
           ].map((stat) => (
@@ -322,7 +322,7 @@ export default function UsedBrandBagPage({
                 {
                   title: t("Used Brand Handbags"),
                   img: "/images/bags/abags.webp",
-                  desc: t("Coach, MK, Kate Spade"),
+                  desc: t("Coach, Michael Kors, Kate Spade"),
                   spec: t("38kg/sack (~50 pcs)"),
                 },
                 {
@@ -517,7 +517,7 @@ export default function UsedBrandBagPage({
                       {t("STEP 05")}
                     </span>
                     <h3 className="font-montserrat text-[0.9375rem] font-bold text-[#1A1A1A] m-0">
-                      {t("Brand Verification & Packing")}
+                      {t("Label and Condition Checks Before Packing")}
                     </h3>
                   </div>
                   <p className="text-[0.8125rem] text-[#666] leading-[1.7] m-0">
@@ -566,7 +566,7 @@ export default function UsedBrandBagPage({
                       {t("MOQ")}
                     </th>
                     <th className="p-[0.875rem_1rem] text-left font-montserrat">
-                      {t("20ft Load")}
+                      {t("20 ft container load")}
                     </th>
                     <th className="p-[0.875rem_1rem] text-left font-montserrat">
                       {t("40 ft high-cube load")}

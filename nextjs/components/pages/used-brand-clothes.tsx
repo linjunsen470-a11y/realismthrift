@@ -40,7 +40,7 @@ export function getPageMetadata(locale: Locale = "en") {
     createPageMetadata({
       title: t("Used Brand Clothes Wholesale | China Supplier"),
       description: t(
-        "Sorted second-hand branded clothing from China. Nike, Adidas, Zara and 200+ brands. 5-step sorting. MOQ 100 bales. Export shipping support available.",
+        "Sorted second-hand branded clothing from China. Nike, Adidas, Zara and 200+ brands. 5-step sorting. Minimums start at 100 bales, depending on the category. Export shipping support available.",
       ),
       openGraph: {
         title: t("Used Brand Clothes Wholesale | China Export Supplier"),
@@ -257,7 +257,7 @@ export default function UsedBrandClothesPage({
             </h1>
             <p className="text-[0.9375rem] text-white/80 font-open-sans max-w-[500px] leading-[1.75] m-0 mb-[1.75rem]">
               {t(
-                "Sorted and graded second-hand branded clothing from China. Nike, Adidas, H&M, Zara and 200+ brands. 5-step sorting. MOQ 100 bales. Export support available.",
+                "Sorted and graded second-hand branded clothing from China. Nike, Adidas, H&M, Zara and 200+ brands. 5-step sorting. Minimums start at 100 bales, depending on the category. Export support available.",
               )}
             </p>
             <div className="flex gap-[0.875rem] flex-wrap">
@@ -286,7 +286,7 @@ export default function UsedBrandClothesPage({
           {[
             { num: <bdi dir="ltr">200+</bdi>, label: t("Brands Available") },
             { num: t("A/B/C"), label: t("Quality Grades") },
-            { num: t("100 bales"), label: t("Min. Order") },
+            { num: t("From 100 bales"), label: t("Min. Order") },
             { num: t("7–14 days"), label: t("Order preparation") },
             { num: <bdi dir="ltr">{companyStats.countriesCount}</bdi>, label: t("Export Countries") },
             { num: t("Since 2012"), label: t("Experience") },

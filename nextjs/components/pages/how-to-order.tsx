@@ -59,7 +59,7 @@ export default function HowToOrderPage({
           <Image
             src="/img/order/order-hero.webp"
             alt={t(
-              "RealismThrift Ordering Guide - 7-Step Process to Wholesale Second Hand Branded Fashion from China Factory",
+              "Rows of cartons and storage racks in a warehouse",
             )}
             fill
             sizes="100vw"
@@ -90,7 +90,7 @@ export default function HowToOrderPage({
             </h1>
             <p className="rt-page-hero-sub max-w-[620px] mb-9 leading-[1.8] text-[1.05rem]">
               {t(
-                "Simple 7-step process to wholesale used brand clothes, shoes and bags from RealismThrift. From inquiry to delivery — we guide you every step of the way.",
+                "Buy second-hand branded clothes, shoes and bags in bulk from RealismThrift in seven steps. We guide you from your first inquiry to delivery.",
               )}
             </p>
             <div className="flex gap-4 justify-center md:justify-start">
@@ -192,10 +192,10 @@ export default function HowToOrderPage({
                 {t("Clothing from 100 bales")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("1 × 20ft Container")}
+                {t("One 20 ft container")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("1 × 40ft Container")}
+                {t("One 40 ft container")}
               </span>
             </div>
           </div>
@@ -291,12 +291,12 @@ export default function HowToOrderPage({
                 05
               </div>
               <h3 className="font-montserrat text-[1.2rem] font-extrabold text-brand-dark m-0">
-                {t("Confirm PI & Payment")}
+                {t("Confirm the Pro Forma Invoice and Payment Terms")}
               </h3>
             </div>
             <p className="text-[0.9375rem] text-[#555] leading-[1.8] mb-6">
               {t(
-                "Once you confirm the product details, quantity, and price, we issue a Proforma Invoice (PI). We accept T/T bank transfer, Western Union, and other major payment methods. A 30% advance payment is required to begin production. The remaining 70% is paid before shipment.",
+                "After you confirm the products, quantity and price, we issue a pro forma invoice. We accept bank transfers (T/T), Western Union and other major payment methods. You pay 30% of the order total before sorting and packing, and the remaining 70% before shipment.",
               )}
             </p>
             <div className="flex gap-2.5 flex-wrap">
@@ -343,7 +343,7 @@ export default function HowToOrderPage({
                 06
               </div>
               <h3 className="font-montserrat text-[1.2rem] font-extrabold text-brand-dark m-0">
-                {t("Production & Inspection")}
+                {t("Order Preparation and Inspection")}
               </h3>
             </div>
             <p className="text-[0.9375rem] text-[#555] leading-[1.8] mb-6">
@@ -419,7 +419,7 @@ export default function HowToOrderPage({
             <div className="bg-white/5 border border-white/10 rounded-[8px] p-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="bg-brand-red text-white font-montserrat text-[1.1rem] font-extrabold px-4 py-2 rounded-[3px]">
-                  {t("20ft Container")}
+                  {t("20 ft container")}
                 </div>
               </div>
               <div className="space-y-3">
@@ -526,7 +526,7 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">45</td>
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">40</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">35–40</bdo></td>
+                <td className="p-3 px-4 text-[#555]"><bdi dir="ltr">35–40</bdi></td>
                 <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.formatRange(0.105, 0.12)}</bdo></td>
               </tr>
               {/* Row 2 */}
@@ -538,7 +538,7 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">35</td>
                 <td className="p-3 px-4 text-[#555]">35</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.format(0.092)}</bdo></td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.092)}</td>
               </tr>
               {/* Row 3 */}
               <tr className="border-b border-[#f0f0f0] bg-white">
@@ -549,7 +549,7 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">47</td>
                 <td className="p-3 px-4 text-[#555]">55</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.format(0.194)}</bdo></td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.194)}</td>
               </tr>
               {/* Row 4 */}
               <tr className="border-b border-[#f0f0f0] bg-[#fafafa]">
@@ -560,18 +560,18 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">73</td>
                 <td className="p-3 px-4 text-[#555]">60</td>
                 <td className="p-3 px-4 text-[#555]">32</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.format(0.14)}</bdo></td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.14)}</td>
               </tr>
               {/* Row 5 */}
               <tr className="border-b border-[#f0f0f0] bg-white">
                 <td className="p-3 px-4 font-semibold text-brand-dark">
                   {t("Brand Shoes (40 pairs)")}
                 </td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">28–30</bdo></td>
+                <td className="p-3 px-4 text-[#555]"><bdi dir="ltr">28–30</bdi></td>
                 <td className="p-3 px-4 text-[#555]">90</td>
                 <td className="p-3 px-4 text-[#555]">60</td>
                 <td className="p-3 px-4 text-[#555]">30</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.format(0.162)}</bdo></td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.162)}</td>
               </tr>
               {/* Row 6 */}
               <tr className="border-b border-[#f0f0f0] bg-[#fafafa]">
@@ -582,7 +582,7 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">112</td>
                 <td className="p-3 px-4 text-[#555]">68</td>
                 <td className="p-3 px-4 text-[#555]">30</td>
-                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.format(0.228)}</bdo></td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.228)}</td>
               </tr>
             </tbody>
           </table>
@@ -750,7 +750,7 @@ export default function HowToOrderPage({
               {
                 q: t("Can I see the products before paying?"),
                 a: t(
-                  "Yes. We send detailed photos and videos of your specific order before you pay the balance. For first-time buyers, we can also send physical samples (shipping cost covered by buyer).",
+                  "We send photos and videos of your order before you pay the balance. First-time buyers can request physical samples for a fee plus shipping. For clothing, we credit the sample fee toward your first bulk order.",
                 ),
               },
               {

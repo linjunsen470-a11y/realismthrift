@@ -119,7 +119,7 @@ export default function AboutUsPage({
         <div className="rt-container max-w-[1280px]">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
             <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none" dir="ltr">
                 10+
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
@@ -143,7 +143,7 @@ export default function AboutUsPage({
               </div>
             </div>
             <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none" dir="ltr">
                 {companyStats.countriesCount}
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
@@ -210,15 +210,15 @@ export default function AboutUsPage({
                 </div>
               </div>
               <div className="text-center px-6 py-4 bg-[#F5F5F0] rounded-[6px]">
-                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red">
-                  80+
+                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red" dir="ltr">
+                  {companyStats.staffCount}
                 </div>
                 <div className="text-[0.75rem] text-[#666] mt-1 uppercase font-semibold">
                   {t("Staff Members")}
                 </div>
               </div>
               <div className="text-center px-6 py-4 bg-[#F5F5F0] rounded-[6px]">
-                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red">
+                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red" dir="ltr">
                   50+
                 </div>
                 <div className="text-[0.75rem] text-[#666] mt-1 uppercase font-semibold">

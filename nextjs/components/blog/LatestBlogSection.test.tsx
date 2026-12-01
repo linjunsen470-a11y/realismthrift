@@ -15,9 +15,17 @@ it("renders French card controls and a French date around the English article", 
     _updatedAt: "2026-01-12T23:00:00Z",
     category: { _id: "guides", title: "Guides", slug: "guides", description: null },
     author: { name: "Editorial team", role: null, bio: null, avatar: null },
-    coverImage: { _type: "image", alt: "Packed bale" },
+    coverImage: {
+      _type: "image",
+      asset: { _type: "reference", _ref: "image-0123456789abcdef0123456789abcdef01234567-720x420-jpg" },
+      alt: "Packed bale",
+    },
   };
   const html = renderToStaticMarkup(<LatestBlogSection locale="fr" posts={[post]} />);
+  const thumbnail = html.match(/<img\b[^>]*>/)?.[0];
+  expect(thumbnail).toContain('alt="Packed bale"');
+  expect(thumbnail).toContain('lang="en"');
+  expect(thumbnail).toContain('dir="ltr"');
   expect(html).toContain("Lire la suite");
   expect(html).toContain("Lire l’article");
   expect(html).toContain('<bdi lang="en" dir="ltr">Packing guide</bdi>');

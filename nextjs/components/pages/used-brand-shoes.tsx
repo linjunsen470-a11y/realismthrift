@@ -247,7 +247,7 @@ export default function UsedBrandShoesPage({
             { num: <bdi dir="ltr">30+</bdi>, label: t("Shoe Brands") },
             { num: t("A-Grade"), label: t("Quality Standard") },
             { num: t("20–30 kg"), label: t("Per Sack") },
-            { num: <bdo dir="ltr">{new Intl.NumberFormat(locale).formatRange(6000, 10000)}</bdo>, label: t("Pairs/20ft") },
+            { num: <bdo dir="ltr">{new Intl.NumberFormat(locale).formatRange(6000, 10000)}</bdo>, label: t("Pairs per 20 ft container") },
             { num: t("Cleaned"), label: t("Before Packing") },
           ].map((stat) => (
             <div key={stat.label} className="text-center text-white">
@@ -557,7 +557,7 @@ export default function UsedBrandShoesPage({
                     </th>
                     <th className="p-3.5 px-4 font-semibold">{t("MOQ")}</th>
                     <th className="p-3.5 px-4 font-semibold">
-                      {t("20ft Load")}
+                      {t("20 ft container load")}
                     </th>
                     <th className="p-3.5 px-4 font-semibold">
                       {t("40 ft high-cube load")}

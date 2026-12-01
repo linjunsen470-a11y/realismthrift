@@ -286,7 +286,7 @@ test("Arabic labels use normal tracking and quantity ranges retain their meaning
   await expect(page.locator("main")).toContainText(getTranslator("ar")("20–30 kg"));
 });
 
-test("Arabic contact numbers and wholesale price ranges read left to right", async ({ page }) => {
+test("Arabic contact numbers, counters and wholesale price ranges read left to right", async ({ page }) => {
   for (const path of ["/ar", "/ar/contact-us"]) {
     await page.goto(path);
     const numberLinks = page.getByRole("link", { name: "+86 17279444062", exact: true });
@@ -296,6 +296,18 @@ test("Arabic contact numbers and wholesale price ranges read left to right", asy
     }
   }
 
+  for (const [path, counts] of [
+    ["/ar", ["100+", "80+"]],
+    ["/ar/about-us", ["10+", "100+", "80+", "50+"]],
+  ] as const) {
+    await page.goto(path);
+    for (const count of counts) {
+      const counters = page.getByText(count, { exact: true });
+      await expect(counters.first()).toBeVisible();
+      for (const counter of await counters.all())
+        await expect(counter).toHaveCSS("direction", "ltr");
+    }
+  }
   await page.goto("/ar/used-brand-clothes");
   const prices = page.getByRole("table").filter({
     has: page.getByRole("columnheader", { name: /USD/ }),
@@ -306,7 +318,7 @@ test("Arabic contact numbers and wholesale price ranges read left to right", asy
   const upper = format.format(2.5);
   await expect(firstPrice).toContainText(lower);
   await expect(firstPrice).toContainText(upper);
-  const lowerAppearsFirst = await firstPrice.locator("bdo").evaluate((price, [low, high]) => {
+  const lowerAppearsFirst = await firstPrice.locator('[dir="ltr"]').evaluate((price, [low, high]) => {
     const text = price.firstChild as Text;
     const leftEdge = (number: string) => {
       const index = text.data.indexOf(number);

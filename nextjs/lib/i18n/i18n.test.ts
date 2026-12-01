@@ -167,7 +167,7 @@ describe("translation integrity and server/client boundaries", () => {
     }
     for (const [key, value] of Object.entries(vi)) {
       if (/container/i.test(key)) expect(value, key).not.toMatch(/thùng chứa/i);
-      if (/deposit/i.test(key))
+      if (/\b(?:deposit|advance)\b/i.test(key))
         expect(value, key).not.toMatch(/tiền gửi|gửi tiền/i);
     }
   });

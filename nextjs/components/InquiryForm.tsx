@@ -291,8 +291,8 @@ export function InquiryForm({
           <option value="shoes">{t("Shoes — enter the number of pairs below")}</option>
           <option value="bags">{t("Bags — enter the number of bags below")}</option>
           <option value="trial">{t("Trial order — confirm minimum")}</option>
-          <option value="20ft">{t("One 20ft container")}</option>
-          <option value="40ft">{t("One 40ft container")}</option>
+          <option value="20ft">{t("One 20 ft container")}</option>
+          <option value="40ft">{t("One 40 ft container")}</option>
           <option value="2x40ft">{t("Two 40ft containers")}</option>
         </select>
       </div>

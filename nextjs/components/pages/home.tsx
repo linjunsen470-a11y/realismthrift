@@ -287,7 +287,7 @@ export default async function Home({
                 </span>
               </div>
               <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value">
+                <span className="rt-hero-stat-value" dir="ltr">
                   {companyStats.countriesCount}
                 </span>
                 <span className="rt-hero-stat-label">
@@ -484,7 +484,7 @@ export default async function Home({
                   <span className="rt-stat-label">{t("Buyer Support")}</span>
                 </div>
                 <div className="rt-stat-box">
-                  <span className="rt-stat-value">
+                  <span className="rt-stat-value" dir="ltr">
                     {companyStats.countriesCount}
                   </span>
                   <span className="rt-stat-label">{t("Countries Served")}</span>
@@ -494,7 +494,7 @@ export default async function Home({
                   <span className="rt-stat-label">{t("Founded")}</span>
                 </div>
                 <div className="rt-stat-box">
-                  <span className="rt-stat-value">
+                  <span className="rt-stat-value" dir="ltr">
                     {companyStats.staffCount}
                   </span>
                   <span className="rt-stat-label">{t("Staff Members")}</span>
