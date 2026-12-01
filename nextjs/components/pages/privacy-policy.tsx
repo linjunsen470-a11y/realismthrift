@@ -66,7 +66,7 @@ export default function PrivacyPolicyPage({
             </h1>
             <p className="text-white/60 text-lg leading-relaxed">
               {t(
-                "Last updated: November 18, 2026. This policy explains how we protect your personal data in our global wholesale operations.",
+                "Last updated: December 1, 2026. This policy explains how we protect your personal data in our global wholesale operations.",
               )}
             </p>
           </div>
@@ -148,6 +148,11 @@ export default function PrivacyPolicyPage({
                   </li>
                 </ul>
 
+                <p>
+                  {t(
+                    "Where the GDPR applies, we use business representatives’ contact details to answer their requests based on our legitimate interest in responding to wholesale inquiries. If you order in your own name, we use the details needed to take steps you request before entering a contract or to perform that contract.",
+                  )}
+                </p>
                 <p>
                   {t(
                     "We use your browser language and country inferred from your IP address to choose a website language. A session cookie prevents repeated automatic changes, and a language preference cookie remembers your manual choice for one year. You can delete these cookies through your browser settings.",
@@ -238,6 +243,11 @@ export default function PrivacyPolicyPage({
                       ),
                     }}
                   />
+                </p>
+                <p>
+                  {t(
+                    "Where the GDPR applies, you can object to processing based on legitimate interests on grounds relating to your situation. You can also lodge a complaint with a data protection authority, including the authority where you live, work or believe an infringement occurred.",
+                  )}
                 </p>
                 <p>
                   {t(

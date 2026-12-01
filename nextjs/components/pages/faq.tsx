@@ -58,7 +58,7 @@ export default function FAQPage({ locale = "en" }: { locale?: Locale } = {}) {
     {
       question: t("What are your payment terms?"),
       answer: t(
-        "Payment methods and the deposit and balance schedule are confirmed in your pro forma invoice. Review the agreed terms with our sales team before making a payment.",
+        "Payment methods and the payment schedule for the advance and balance are confirmed in your pro forma invoice. Review the agreed terms with our sales team before making a payment.",
       ),
     },
   ];

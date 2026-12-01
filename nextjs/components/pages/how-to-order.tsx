@@ -47,6 +47,10 @@ export default function HowToOrderPage({
   locale = "en",
 }: { locale?: Locale } = {}) {
   const t = getTranslator(locale);
+  const volumeFormat = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
 
   return (
     <div className="bg-white">
@@ -55,7 +59,7 @@ export default function HowToOrderPage({
           <Image
             src="/img/order/order-hero.webp"
             alt={t(
-              "RealismThrift Ordering Guide - 7-Step Process to Wholesale Second Hand Branded Fashion from China Factory",
+              "Rows of cartons and storage racks in a warehouse",
             )}
             fill
             sizes="100vw"
@@ -86,7 +90,7 @@ export default function HowToOrderPage({
             </h1>
             <p className="rt-page-hero-sub max-w-[620px] mb-9 leading-[1.8] text-[1.05rem]">
               {t(
-                "Simple 7-step process to wholesale used brand clothes, shoes and bags from RealismThrift. From inquiry to delivery — we guide you every step of the way.",
+                "Buy second-hand branded clothes, shoes and bags in bulk from RealismThrift in seven steps. We guide you from your first inquiry to delivery.",
               )}
             </p>
             <div className="flex gap-4 justify-center md:justify-start">
@@ -180,18 +184,18 @@ export default function HowToOrderPage({
             </div>
             <p className="text-[0.9375rem] text-[#555] leading-[1.8] mb-6">
               {t(
-                "We accept orders from small lots (100+ bales) up to multiple full containers. The larger your order, the better the unit price. Our sales team will provide a detailed price list based on your confirmed quantity. Minimum order quantities vary by product type.",
+                "Tell us how many bales of clothing, pairs of shoes or individual bags you need. We will confirm the minimum for your selection and quote a unit price for that quantity.",
               )}
             </p>
             <div className="flex gap-2.5 flex-wrap">
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("≥100 Bales")}
+                {t("Clothing from 100 bales")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("1 × 20ft Container")}
+                {t("One 20 ft container")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("1 × 40ft Container")}
+                {t("One 40 ft container")}
               </span>
             </div>
           </div>
@@ -273,7 +277,7 @@ export default function HowToOrderPage({
                 {t("B-Grade Value")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("Photo Verification")}
+                {t("Review order photos")}
               </span>
             </div>
           </div>
@@ -287,12 +291,12 @@ export default function HowToOrderPage({
                 05
               </div>
               <h3 className="font-montserrat text-[1.2rem] font-extrabold text-brand-dark m-0">
-                {t("Confirm PI & Payment")}
+                {t("Confirm the Pro Forma Invoice and Payment Terms")}
               </h3>
             </div>
             <p className="text-[0.9375rem] text-[#555] leading-[1.8] mb-6">
               {t(
-                "Once you confirm the product details, quantity, and price, we issue a Proforma Invoice (PI). We accept T/T bank transfer, Western Union, and other major payment methods. A 30% deposit is required to begin production. The remaining 70% is paid before shipment.",
+                "After you confirm the products, quantity and price, we issue a pro forma invoice. We accept bank transfers (T/T), Western Union and other major payment methods. You pay 30% of the order total before sorting and packing, and the remaining 70% before shipment.",
               )}
             </p>
             <div className="flex gap-2.5 flex-wrap">
@@ -303,7 +307,7 @@ export default function HowToOrderPage({
                 {t("Western Union")}
               </span>
               <span className="bg-[#F5F5F0] border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("30% Deposit")}
+                {t("30% advance payment")}
               </span>
             </div>
           </div>
@@ -311,7 +315,7 @@ export default function HowToOrderPage({
             <Image
               src="/img/order/step-payment.webp"
               alt={t(
-                "RealismThrift Order Step 5 - Confirming Proforma Invoice and Secure 30% Deposit Payment for Industrial Export",
+                "RealismThrift order step 5: confirming the pro forma invoice and paying the 30% advance",
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
@@ -339,20 +343,20 @@ export default function HowToOrderPage({
                 06
               </div>
               <h3 className="font-montserrat text-[1.2rem] font-extrabold text-brand-dark m-0">
-                {t("Production & Inspection")}
+                {t("Order Preparation and Inspection")}
               </h3>
             </div>
             <p className="text-[0.9375rem] text-[#555] leading-[1.8] mb-6">
               {t(
-                "After payment confirmation, we begin sorting, grading, and packing your specific order. This typically takes 7–14 days. Before container loading, we send you detailed photos and videos of your packed bales/sacks for your approval.",
+                "After we confirm your advance payment, sorting, grading and packing usually take 7–14 days. Before loading, we send photos and videos of your packed order for approval.",
               )}
             </p>
             <div className="flex gap-2.5 flex-wrap">
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("7-14 Day Lead Time")}
+                {t("Usually 7–14 days to prepare")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("Photo & Video Proof")}
+                {t("Pre-shipment photos and videos")}
               </span>
             </div>
           </div>
@@ -407,7 +411,7 @@ export default function HowToOrderPage({
             <div className="rt-section-divider center mb-4" />
             <p className="text-white/65 text-[0.9375rem] max-w-[600px] mx-auto">
               {t(
-                "Use this guide to plan your order quantity. Contact us for exact loading plans based on your specific product mix.",
+                "Each figure estimates a container filled with one category. Actual loads and bale dimensions depend on the mix and compression. Confirm the packing plan with us before booking.",
               )}
             </p>
           </div>
@@ -415,11 +419,8 @@ export default function HowToOrderPage({
             <div className="bg-white/5 border border-white/10 rounded-[8px] p-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="bg-brand-red text-white font-montserrat text-[1.1rem] font-extrabold px-4 py-2 rounded-[3px]">
-                  {t("20ft Container")}
+                  {t("20 ft container")}
                 </div>
-                <span className="text-white/60 text-[0.875rem]">
-                  {t("~13,000 kg capacity")}
-                </span>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
@@ -427,31 +428,23 @@ export default function HowToOrderPage({
                     {t("Used Clothes (45kg bales)")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥320 bales")}
+                    {t("~280 bales")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
                   <span className="text-white/70 text-[0.875rem]">
-                    {t("Used Shoes (25kg sacks)")}
+                    {t("Mixed Brand Shoes")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥480 sacks")}
+                    {t("~8,500 pairs")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
                   <span className="text-white/70 text-[0.875rem]">
-                    {t("Brand Shoes (pairs)")}
+                    {t("Mixed Brand Bags")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥8,000 pairs")}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3 border-b border-white/10">
-                  <span className="text-white/70 text-[0.875rem]">
-                    {t("Used Bags (38kg sacks)")}
-                  </span>
-                  <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥300 sacks")}
+                    {t("~6,000 pcs")}
                   </span>
                 </div>
               </div>
@@ -460,11 +453,8 @@ export default function HowToOrderPage({
             <div className="bg-white/5 border border-white/10 rounded-[8px] p-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="bg-brand-gold text-brand-dark font-montserrat text-[1.1rem] font-extrabold px-4 py-2 rounded-[3px]">
-                  {t("40ft Container")}
+                  {t("40 ft high-cube container")}
                 </div>
-                <span className="text-white/60 text-[0.875rem]">
-                  {t("~28,000 kg capacity")}
-                </span>
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
@@ -472,31 +462,23 @@ export default function HowToOrderPage({
                     {t("Used Clothes (45kg bales)")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥630 bales")}
+                    {t("~580 bales")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
                   <span className="text-white/70 text-[0.875rem]">
-                    {t("Used Shoes (25kg sacks)")}
+                    {t("Mixed Brand Shoes")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥1,000 sacks")}
+                    {t("~19,000 pairs")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-3 border-b border-white/10">
                   <span className="text-white/70 text-[0.875rem]">
-                    {t("Brand Shoes (pairs)")}
+                    {t("Mixed Brand Bags")}
                   </span>
                   <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥20,000 pairs")}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3 border-b border-white/10">
-                  <span className="text-white/70 text-[0.875rem]">
-                    {t("Used Bags (38kg sacks)")}
-                  </span>
-                  <span className="text-brand-gold font-montserrat font-bold text-[0.875rem]">
-                    {t("≥650 sacks")}
+                    {t("~14,000 pcs")}
                   </span>
                 </div>
               </div>
@@ -539,35 +521,35 @@ export default function HowToOrderPage({
               {/* Row 1 */}
               <tr className="border-b border-[#f0f0f0] bg-white">
                 <td className="p-3 px-4 font-semibold text-brand-dark">
-                  {t("Clothes (standard)")}
+                  {t("Standard clothing bale")}
                 </td>
                 <td className="p-3 px-4 text-[#555]">45</td>
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">40</td>
-                <td className="p-3 px-4 text-[#555]">40</td>
-                <td className="p-3 px-4 text-[#555]">0.120</td>
+                <td className="p-3 px-4 text-[#555]"><bdi dir="ltr">35–40</bdi></td>
+                <td className="p-3 px-4 text-[#555]"><bdo dir="ltr">{volumeFormat.formatRange(0.105, 0.12)}</bdo></td>
               </tr>
               {/* Row 2 */}
               <tr className="border-b border-[#f0f0f0] bg-[#fafafa]">
                 <td className="p-3 px-4 font-semibold text-brand-dark">
-                  {t("Clothes (small)")}
+                  {t("Small clothing bale")}
                 </td>
                 <td className="p-3 px-4 text-[#555]">25</td>
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">35</td>
                 <td className="p-3 px-4 text-[#555]">35</td>
-                <td className="p-3 px-4 text-[#555]">0.092</td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.092)}</td>
               </tr>
               {/* Row 3 */}
               <tr className="border-b border-[#f0f0f0] bg-white">
                 <td className="p-3 px-4 font-semibold text-brand-dark">
-                  {t("Clothes (large)")}
+                  {t("Large clothing bale")}
                 </td>
                 <td className="p-3 px-4 text-[#555]">70</td>
                 <td className="p-3 px-4 text-[#555]">75</td>
                 <td className="p-3 px-4 text-[#555]">47</td>
                 <td className="p-3 px-4 text-[#555]">55</td>
-                <td className="p-3 px-4 text-[#555]">0.194</td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.194)}</td>
               </tr>
               {/* Row 4 */}
               <tr className="border-b border-[#f0f0f0] bg-[#fafafa]">
@@ -578,18 +560,18 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">73</td>
                 <td className="p-3 px-4 text-[#555]">60</td>
                 <td className="p-3 px-4 text-[#555]">32</td>
-                <td className="p-3 px-4 text-[#555]">0.140</td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.14)}</td>
               </tr>
               {/* Row 5 */}
               <tr className="border-b border-[#f0f0f0] bg-white">
                 <td className="p-3 px-4 font-semibold text-brand-dark">
                   {t("Brand Shoes (40 pairs)")}
                 </td>
-                <td className="p-3 px-4 text-[#555]">28–30</td>
+                <td className="p-3 px-4 text-[#555]"><bdi dir="ltr">28–30</bdi></td>
                 <td className="p-3 px-4 text-[#555]">90</td>
                 <td className="p-3 px-4 text-[#555]">60</td>
                 <td className="p-3 px-4 text-[#555]">30</td>
-                <td className="p-3 px-4 text-[#555]">0.162</td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.162)}</td>
               </tr>
               {/* Row 6 */}
               <tr className="border-b border-[#f0f0f0] bg-[#fafafa]">
@@ -600,7 +582,7 @@ export default function HowToOrderPage({
                 <td className="p-3 px-4 text-[#555]">112</td>
                 <td className="p-3 px-4 text-[#555]">68</td>
                 <td className="p-3 px-4 text-[#555]">30</td>
-                <td className="p-3 px-4 text-[#555]">0.228</td>
+                <td className="p-3 px-4 text-[#555]">{volumeFormat.format(0.228)}</td>
               </tr>
             </tbody>
           </table>
@@ -626,7 +608,7 @@ export default function HowToOrderPage({
                   </div>
                   <div className="text-[0.8rem] text-[#666] leading-relaxed">
                     {t(
-                      "Most common method. 30% deposit before production, 70% balance before shipment. Bank details provided in PI.",
+                      "Our usual terms are 30% of the order price in advance and the remaining 70% before shipment. The pro forma invoice includes our bank details.",
                     )}
                   </div>
                 </div>
@@ -756,19 +738,19 @@ export default function HowToOrderPage({
               {
                 q: t("What is the minimum order quantity?"),
                 a: t(
-                  "For used clothes, the minimum is 100 bales (approximately 4,500 kg). For used shoes, the minimum is 200 pairs. For used bags, the minimum is 100 pieces. Container orders receive better pricing.",
+                  "Clothing starts at 100 bales. Shoe minimums are 100 pairs for boots or selected brands, 200 for sneakers or sandals, and 500 for mixed lots. Bags start at 100 pieces per sorted category or 200 pieces for mixed lots.",
                 ),
               },
               {
                 q: t("How long does it take to receive my order?"),
                 a: t(
-                  "Production and packing takes 7–14 days. Sea freight to Africa takes 20–35 days, Southeast Asia 15–25 days, Middle East 20–30 days. Air freight is available for urgent orders.",
+                  "After we confirm your advance payment, order preparation usually takes 7–14 days. Estimated sea transit times are 20–35 days to Africa, 15–25 days to Southeast Asia and 20–30 days to the Middle East. Air freight is available for urgent orders.",
                 ),
               },
               {
                 q: t("Can I see the products before paying?"),
                 a: t(
-                  "Yes. We send detailed photos and videos of your specific order before you pay the balance. For first-time buyers, we can also send physical samples (shipping cost covered by buyer).",
+                  "We send photos and videos of your order before you pay the balance. First-time buyers can request physical samples for a fee plus shipping. For clothing, we credit the sample fee toward your first bulk order.",
                 ),
               },
               {

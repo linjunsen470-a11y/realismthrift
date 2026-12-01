@@ -56,7 +56,7 @@ export default function TermsOfServicePage({
             </h1>
             <p className="text-white/60 text-lg leading-relaxed">
               {t(
-                "Effective Date: April 21, 2026. These terms govern your business relationship with Dongguan Huihe Realismthrift Trading Co., Ltd.",
+                "Last updated: December 1, 2026. These terms govern your business relationship with Dongguan Huihe Realismthrift Trading Co., Ltd.",
               )}
             </p>
           </div>
@@ -96,15 +96,15 @@ export default function TermsOfServicePage({
                     {t(" Valid for 15 days unless otherwise specified.")}
                   </li>
                   <li>
-                    <strong>{t("Deposits:")}</strong>
+                    <strong>{t("Advance payment:")}</strong>
                     {t(
-                      " A 30% non-refundable deposit is required to initiate sorting and packing.",
+                      " We require 30% of the total order price in advance to start sorting and packing. This payment counts toward the price. If an order is cancelled, any refund depends on the agreed order terms, work already completed and applicable law.",
                     )}
                   </li>
                   <li>
                     <strong>{t("Balance:")}</strong>
                     {t(
-                      " Full payment of the remaining 70% is required before container loading and shipment.",
+                      " The remaining 70% of the total order price is due in full before loading and shipment.",
                     )}
                   </li>
                   <li>

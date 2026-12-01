@@ -178,7 +178,7 @@ export default async function Home({
     {
       question: t("What are your payment methods?"),
       answer: t(
-        "We accept T/T (bank transfer), L/C (letter of credit), and Western Union. Confirm the deposit and balance schedule in your pro forma invoice before payment.",
+        "We accept T/T (bank transfer), L/C (letter of credit), and Western Union. Confirm the payment schedule for the advance and balance in your pro forma invoice before payment.",
       ),
     },
     {
@@ -287,7 +287,7 @@ export default async function Home({
                 </span>
               </div>
               <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value">
+                <span className="rt-hero-stat-value" dir="ltr">
                   {companyStats.countriesCount}
                 </span>
                 <span className="rt-hero-stat-label">
@@ -484,7 +484,7 @@ export default async function Home({
                   <span className="rt-stat-label">{t("Buyer Support")}</span>
                 </div>
                 <div className="rt-stat-box">
-                  <span className="rt-stat-value">
+                  <span className="rt-stat-value" dir="ltr">
                     {companyStats.countriesCount}
                   </span>
                   <span className="rt-stat-label">{t("Countries Served")}</span>
@@ -494,7 +494,7 @@ export default async function Home({
                   <span className="rt-stat-label">{t("Founded")}</span>
                 </div>
                 <div className="rt-stat-box">
-                  <span className="rt-stat-value">
+                  <span className="rt-stat-value" dir="ltr">
                     {companyStats.staffCount}
                   </span>
                   <span className="rt-stat-label">{t("Staff Members")}</span>
@@ -693,7 +693,7 @@ export default async function Home({
                   <div>
                     <div className="rt-contact-info-label">{label}</div>
                     {href ? (
-                      <a href={href} className="rt-contact-info-link">
+                      <a href={href} className="rt-contact-info-link" dir="ltr">
                         {value}
                       </a>
                     ) : (

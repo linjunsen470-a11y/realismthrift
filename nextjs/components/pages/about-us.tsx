@@ -119,7 +119,7 @@ export default function AboutUsPage({
         <div className="rt-container max-w-[1280px]">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
             <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none" dir="ltr">
                 10+
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
@@ -143,7 +143,7 @@ export default function AboutUsPage({
               </div>
             </div>
             <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none" dir="ltr">
                 {companyStats.countriesCount}
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
@@ -210,15 +210,15 @@ export default function AboutUsPage({
                 </div>
               </div>
               <div className="text-center px-6 py-4 bg-[#F5F5F0] rounded-[6px]">
-                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red">
-                  80+
+                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red" dir="ltr">
+                  {companyStats.staffCount}
                 </div>
                 <div className="text-[0.75rem] text-[#666] mt-1 uppercase font-semibold">
                   {t("Staff Members")}
                 </div>
               </div>
               <div className="text-center px-6 py-4 bg-[#F5F5F0] rounded-[6px]">
-                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red">
+                <div className="font-montserrat text-[1.5rem] font-extrabold text-brand-red" dir="ltr">
                   50+
                 </div>
                 <div className="text-[0.75rem] text-[#666] mt-1 uppercase font-semibold">
@@ -477,7 +477,7 @@ export default function AboutUsPage({
             <Image
               src="/images/about/loading-dock-premium.webp"
               alt={t(
-                "RealismThrift Efficient Loading Dock - Fast 7-Day Container Shipment and Export Logistics of Second Hand Goods to Global Ports",
+                "RealismThrift loading dock for containers of second-hand goods",
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
@@ -665,13 +665,13 @@ export default function AboutUsPage({
                 {
                   title: t("Secure Payment"),
                   desc: t(
-                    "Standard 30% deposit and 70% balance payment terms via T/T or Western Union.",
+                    "Our standard terms are 30% of the order price in advance and the remaining 70% before shipment by bank transfer (T/T) or Western Union.",
                   ),
                 },
                 {
-                  title: t("Fast Loading"),
+                  title: t("Order preparation"),
                   desc: t(
-                    "Container loading in as fast as 7 days after order confirmation.",
+                    "Sorting and packing usually take 7–14 days after we confirm your advance payment. Transit time is additional.",
                   ),
                 },
               ].map((cert) => (

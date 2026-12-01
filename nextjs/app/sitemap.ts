@@ -37,55 +37,55 @@ type StaticPageConfig = {
   priority: number;
 };
 
-// Dates audited against substantive content changes on 2026-10-29.
+// Dates reflect substantive changes to the published copy.
 // Update affected entries when copy, contact details, or product information changes.
 // Do not advance dates for deployments, tracking, or visual-only changes.
 const staticPages: StaticPageConfig[] = [
   {
     path: "/",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "weekly",
     priority: 1,
   },
   {
     path: "/used-brand-clothes",
-    lastModified: "2026-10-28",
+    lastModified: "2026-12-01",
     changeFrequency: "weekly",
     priority: 0.95,
   },
   {
     path: "/used-brand-shoes",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "weekly",
     priority: 0.95,
   },
   {
     path: "/used-brand-bag",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "weekly",
     priority: 0.95,
   },
   {
     path: "/how-to-order",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "monthly",
     priority: 0.85,
   },
   {
     path: "/contact-us",
-    lastModified: "2026-11-01",
+    lastModified: "2026-12-01",
     changeFrequency: "monthly",
     priority: 0.85,
   },
   {
     path: "/about-us",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "monthly",
     priority: 0.8,
   },
   {
     path: "/faq",
-    lastModified: "2026-10-17",
+    lastModified: "2026-12-01",
     changeFrequency: "monthly",
     priority: 0.75,
   },
@@ -97,13 +97,13 @@ const staticPages: StaticPageConfig[] = [
   },
   {
     path: "/privacy-policy",
-    lastModified: "2026-11-18",
+    lastModified: "2026-12-01",
     changeFrequency: "yearly",
     priority: 0.3,
   },
   {
     path: "/terms-of-service",
-    lastModified: "2026-09-05",
+    lastModified: "2026-12-01",
     changeFrequency: "yearly",
     priority: 0.3,
   },

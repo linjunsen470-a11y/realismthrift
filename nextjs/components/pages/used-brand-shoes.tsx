@@ -38,7 +38,7 @@ export function getPageMetadata(locale: Locale = "en") {
         "Wholesale supplier of sorted second-hand branded shoes. Nike, Adidas, Jordan, and 30+ brands. Paired, cleaned, graded, and packed for export.",
       ),
       openGraph: {
-        title: t("Used Brand Shoes Wholesale | Sorted Export Supplier"),
+        title: t("Wholesale Supplier of Sorted Second-Hand Branded Shoes"),
         description: t(
           "Sorted second-hand branded shoes from China. Nike, Adidas, and more. Manual checks for pairing, condition, and packing.",
         ),
@@ -56,6 +56,10 @@ export default function UsedBrandShoesPage({
   locale = "en",
 }: { locale?: Locale } = {}) {
   const t = getTranslator(locale);
+  const whatsappMessage = t(
+    "Hi, I'd like to buy second-hand branded shoes in bulk. Could you send me your price list?",
+  );
+  const whatsappHref = `https://wa.me/8617279444062?text=${encodeURIComponent(whatsappMessage)}`;
   const companyStats = getLocalizedData(englishCompanyStats, locale);
   const shoeStandards = [
     {
@@ -143,7 +147,7 @@ export default function UsedBrandShoesPage({
     {
       q: t("How many pairs fit in a 40HQ container?"),
       a: t(
-        "A 40HQ container typically fits around 20,000 to 22,000 pairs of shoes depending on the mix of boots and sneakers.",
+        "A 40 ft high-cube container holds about 14,000 pairs of boots or 22,000 pairs of sandals. For mixed-brand shoes, the estimate is 19,000 pairs. The final count depends on the mix and packing.",
       ),
     },
     {
@@ -224,7 +228,7 @@ export default function UsedBrandShoesPage({
                 {t("Get Price Now →")}
               </a>
               <a
-                href="https://wa.me/8617279444062"
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-white/10 border border-white/30 text-white px-6 md:px-10 py-3 md:py-4 rounded-[3px] font-semibold font-montserrat text-[0.9rem] hover:bg-white/20 transition-all whitespace-nowrap"
@@ -240,13 +244,13 @@ export default function UsedBrandShoesPage({
       <div className="bg-brand-dark py-4">
         <div className="max-w-[1280px] mx-auto px-8 flex flex-wrap gap-6 justify-around items-center">
           {[
-            { num: "30+", label: t("Shoe Brands") },
+            { num: <bdi dir="ltr">30+</bdi>, label: t("Shoe Brands") },
             { num: t("A-Grade"), label: t("Quality Standard") },
-            { num: t("25–30kg"), label: t("Per Sack") },
-            { num: "8,000+", label: t("Pairs/20ft") },
+            { num: t("20–30 kg"), label: t("Per Sack") },
+            { num: <bdo dir="ltr">{new Intl.NumberFormat(locale).formatRange(6000, 10000)}</bdo>, label: t("Pairs per 20 ft container") },
             { num: t("Cleaned"), label: t("Before Packing") },
           ].map((stat) => (
-            <div key={stat.num} className="text-center text-white">
+            <div key={stat.label} className="text-center text-white">
               <div className="font-montserrat font-black text-[1.25rem] text-brand-gold">
                 {stat.num}
               </div>
@@ -553,10 +557,10 @@ export default function UsedBrandShoesPage({
                     </th>
                     <th className="p-3.5 px-4 font-semibold">{t("MOQ")}</th>
                     <th className="p-3.5 px-4 font-semibold">
-                      {t("20ft Load")}
+                      {t("20 ft container load")}
                     </th>
                     <th className="p-3.5 px-4 font-semibold">
-                      {t("40ft Load")}
+                      {t("40 ft high-cube load")}
                     </th>
                   </tr>
                 </thead>
@@ -652,7 +656,7 @@ export default function UsedBrandShoesPage({
 
               <div className="mt-4 pt-4">
                 <a
-                  href="https://wa.me/8617279444062"
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-[#137a3c] text-white py-3 rounded-[3px] font-montserrat font-bold text-[0.8125rem] uppercase tracking-wider hover:bg-[#106631] transition-all shadow-sm"
@@ -670,22 +674,22 @@ export default function UsedBrandShoesPage({
             </h4>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
               <span className="text-white/60">{t("MOQ")}</span>
-              <span className="font-semibold">{t("200 pairs")}</span>
+              <span className="font-semibold">{t("100–500 pairs by category")}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
               <span className="text-white/60">{t("Sack Weight")}</span>
-              <span className="font-semibold">{t("25–30 kg")}</span>
+              <span className="font-semibold">{t("20–30 kg")}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
               <span className="text-white/60">{t("Pairs/Sack")}</span>
-              <span className="font-semibold">{t("~40 pairs")}</span>
+              <span className="font-semibold">{t("25–50 pairs")}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
               <span className="text-white/60">{t("Quality")}</span>
               <span className="font-semibold">{t("A/B Grade")}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
-              <span className="text-white/60">{t("Lead Time")}</span>
+              <span className="text-white/60">{t("Order preparation")}</span>
               <span className="font-semibold">{t("7–14 days")}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-white/10 text-[0.8rem]">
@@ -701,11 +705,9 @@ export default function UsedBrandShoesPage({
         locale={locale}
         title={t("Ready to Order Used Brand Shoes?")}
         description={t(
-          "Request a free wholesale price quotation. Minimum order 200 pairs. Worldwide shipping available.",
+          "Request a free wholesale quote. Minimum orders range from 100 to 500 pairs depending on the shoe category. Worldwide shipping available.",
         )}
-        whatsappMessage={t(
-          "Hi, I want to wholesale used brand shoes. Can I get a price list?",
-        )}
+        whatsappMessage={whatsappMessage}
       />
     </div>
   );

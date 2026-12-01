@@ -53,6 +53,7 @@ export function SiteFooter({ locale = "en", data }: SiteFooterProps) {
                 <MessageCircle size={18} strokeWidth={2.2} />
                 <a
                   href={`https://wa.me/${data.brand.whatsapp.replace(/\D/g, "")}`}
+                  dir="ltr"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -62,7 +63,7 @@ export function SiteFooter({ locale = "en", data }: SiteFooterProps) {
             )}
             <div className="rt-footer-contact-item">
               <Phone size={18} strokeWidth={2.2} />
-              <a href="tel:+8617279444062">{data.brand.phone}</a>
+              <a href="tel:+8617279444062" dir="ltr">{data.brand.phone}</a>
             </div>
             <div className="rt-footer-contact-item">
               <MapPin size={18} strokeWidth={2.2} />
