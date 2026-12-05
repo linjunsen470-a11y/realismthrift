@@ -219,7 +219,10 @@ export default async function Home({
       icon: MapPin,
     },
   ];
-  const latestPosts = await getLatestBlogPosts().catch(() => null);
+  const latestPosts =
+    process.env.NEXT_PHASE === "phase-production-build"
+      ? await getLatestBlogPosts().catch(() => null)
+      : await getLatestBlogPosts();
 
   const organizationSchema = getOrganizationSchema();
   const websiteSchema = getWebsiteSchema();

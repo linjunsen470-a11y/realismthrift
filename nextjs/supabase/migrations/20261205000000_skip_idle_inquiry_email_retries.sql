@@ -1,4 +1,5 @@
--- Skip idle HTTP callbacks to Vercel when no inquiry email retry jobs are due.
+-- Skip idle HTTP callbacks to Vercel when no inquiry email jobs are due for
+-- retry or awaiting 23-hour retry-window expiry cleanup.
 -- Fresh installations configure the retry job after enabling Supabase Cron.
 do $$
 declare
@@ -9,18 +10,30 @@ begin
     select 1
     from public.inquiry_email_jobs j
     where (
-        (
-          j.status in ('queued', 'failed')
-          and j.attempt_count < 5
-          and j.next_attempt_at <= now()
-        )
-        or (
-          j.status = 'processing'
-          and j.attempt_count <= 5
-          and j.locked_until <= now()
-        )
+      (
+        j.status in ('queued', 'failed')
+        and j.attempt_count < 5
+        and j.next_attempt_at <= now()
+        and j.created_at >= now() - interval '23 hours'
       )
-      and j.created_at >= now() - interval '23 hours'
+      or (
+        j.status = 'processing'
+        and j.attempt_count <= 5
+        and j.locked_until <= now()
+        and j.created_at >= now() - interval '23 hours'
+      )
+      or (
+        j.status in ('queued', 'failed')
+        and j.created_at < now() - interval '23 hours'
+        and j.resend_email_id is null
+      )
+      or (
+        j.status = 'processing'
+        and j.created_at < now() - interval '23 hours'
+        and j.locked_until < now()
+        and j.resend_email_id is null
+      )
+    )
   ) then
     perform net.http_post(
       url := (

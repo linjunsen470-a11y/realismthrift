@@ -25,7 +25,12 @@ export const metadata: Metadata = createPageMetadata({
 export const revalidate = 86400;
 
 export default async function BlogPage() {
-  const result = await getAllBlogPosts().catch(() => null);
+  // Keep builds resilient to CMS outages, but let runtime ISR revalidation fail
+  // so Vercel continues serving the last valid cached blog list instead of caching an error state.
+  const result =
+    process.env.NEXT_PHASE === "phase-production-build"
+      ? await getAllBlogPosts().catch(() => null)
+      : await getAllBlogPosts();
   const posts = result ?? [];
   const blogSchema = getCollectionPageSchema({
     name: "Used Goods Wholesale Buying Guides",

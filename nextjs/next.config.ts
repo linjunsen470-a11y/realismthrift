@@ -120,8 +120,6 @@ const nextConfig: NextConfig = {
   },
   images: {
     minimumCacheTTL: 2678400,
-    deviceSizes: [640, 828, 1080, 1200, 1600],
-    imageSizes: [64, 128, 256, 384],
     qualities: [75],
     remotePatterns: [
       {
@@ -158,7 +156,7 @@ const nextConfig: NextConfig = {
       ...['/images/:path*', '/img/:path*'].map(source => ({
         source,
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' },
+          { key: 'Cache-Control', value: 'public, max-age=3600, s-maxage=2592000, stale-while-revalidate=86400' },
         ],
       })),
       ...['/email-preferences/:path*', '/api/email-preferences/:path*', '/outreach/:path*', '/api/outreach/:path*', '/oauth/consent', '/api/mcp'].map(source => ({

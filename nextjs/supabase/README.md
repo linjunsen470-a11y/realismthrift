@@ -49,7 +49,7 @@ Copy the signing secret into `RESEND_WEBHOOK_SECRET` and redeploy once more.
 
 ## 3. Configure Supabase Cron
 
-For an existing retry job, apply [the idle-skip retry migration](migrations/20261205000000_skip_idle_inquiry_email_retries.sql). In Supabase Cron, verify that `retry-inquiry-emails` is active and shows `*/15 * * * *`; it only calls Vercel when due retry jobs exist in `public.inquiry_email_jobs`.
+For an existing retry job, apply [the idle-skip retry migration](migrations/20261205000000_skip_idle_inquiry_email_retries.sql). In Supabase Cron, verify that `retry-inquiry-emails` is active and shows `*/15 * * * *`; it only calls Vercel when due retry jobs or expired jobs awaiting dead-letter cleanup exist in `public.inquiry_email_jobs`.
 
 For a new installation, enable the Supabase Cron and Vault modules. Store the same value used for Vercel's `INQUIRY_RETRY_SECRET` in Vault, then use the following SQL to create an HTTP Cron job every 15 minutes that skips idle HTTP calls.
 
@@ -75,18 +75,30 @@ select cron.schedule(
       select 1
       from public.inquiry_email_jobs j
       where (
-          (
-            j.status in ('queued', 'failed')
-            and j.attempt_count < 5
-            and j.next_attempt_at <= now()
-          )
-          or (
-            j.status = 'processing'
-            and j.attempt_count <= 5
-            and j.locked_until <= now()
-          )
+        (
+          j.status in ('queued', 'failed')
+          and j.attempt_count < 5
+          and j.next_attempt_at <= now()
+          and j.created_at >= now() - interval '23 hours'
         )
-        and j.created_at >= now() - interval '23 hours'
+        or (
+          j.status = 'processing'
+          and j.attempt_count <= 5
+          and j.locked_until <= now()
+          and j.created_at >= now() - interval '23 hours'
+        )
+        or (
+          j.status in ('queued', 'failed')
+          and j.created_at < now() - interval '23 hours'
+          and j.resend_email_id is null
+        )
+        or (
+          j.status = 'processing'
+          and j.created_at < now() - interval '23 hours'
+          and j.locked_until < now()
+          and j.resend_email_id is null
+        )
+      )
     ) then
       perform net.http_post(
         url := (
