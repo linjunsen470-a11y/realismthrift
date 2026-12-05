@@ -429,6 +429,7 @@ export default async function Home({
                     )}
                     fill
                     sizes="128px"
+                    unoptimized
                     className="object-cover"
                   />
                 </div>
@@ -440,6 +441,7 @@ export default async function Home({
                     )}
                     fill
                     sizes="96px"
+                    unoptimized
                     className="object-cover"
                   />
                 </div>

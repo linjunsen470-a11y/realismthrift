@@ -48,7 +48,7 @@ function resolve({ locale, slug = [] }: Awaited<Props["params"]>) {
 }
 
 // Fixed pages stay cached until deployment; only Home's Sanity fetch sets
-// an hourly revalidation interval for the localized homepages.
+// a daily revalidation interval for the localized homepages.
 export const dynamicParams = false;
 export function generateStaticParams() {
   return localizedPaths.map((path) => ({

@@ -15,11 +15,11 @@ export default function NotFoundPage() {
     <div className="rt-not-found">
       <section className="rt-hero min-h-[85vh]">
         <Image
-          src="/images/about/sorting-process.webp"
+          src="/images/hero-main-893.webp"
           alt=""
           fill
           sizes="100vw"
-          priority
+          unoptimized
           className="rt-hero-bg opacity-40"
         />
         <div className="rt-hero-overlay bg-black/60" />
@@ -50,6 +50,7 @@ export default function NotFoundPage() {
           <div className="flex flex-col items-center gap-12 w-full rt-fade-in-delayed">
             <Link
               href={localePath("/", locale)}
+              prefetch={false}
               className="rt-btn-primary px-10 py-4 text-lg"
             >
               {t("RETURN TO HOME")} <ArrowRight size={20} />
@@ -58,6 +59,7 @@ export default function NotFoundPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl">
               <Link
                 href={localePath("/used-brand-clothes", locale)}
+                prefetch={false}
                 className="group p-8 bg-white/5 backdrop-blur-md border border-white/10 rounded-sm hover:bg-white/10 transition-all text-start"
               >
                 <Shirt
@@ -73,6 +75,7 @@ export default function NotFoundPage() {
               </Link>
               <Link
                 href={localePath("/used-brand-shoes", locale)}
+                prefetch={false}
                 className="group p-8 bg-white/5 backdrop-blur-md border border-white/10 rounded-sm hover:bg-white/10 transition-all text-start"
               >
                 <ShoppingBag
@@ -88,6 +91,7 @@ export default function NotFoundPage() {
               </Link>
               <Link
                 href={localePath("/used-brand-bag", locale)}
+                prefetch={false}
                 className="group p-8 bg-white/5 backdrop-blur-md border border-white/10 rounded-sm hover:bg-white/10 transition-all text-start"
               >
                 <Package

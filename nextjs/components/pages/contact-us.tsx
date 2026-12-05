@@ -68,8 +68,8 @@ export default function ContactUsPage({
             )}
             fill
             sizes="100vw"
+            unoptimized
             className="object-cover opacity-[0.08]"
-            priority
           />
         </div>
         <div className="rt-container relative z-10 text-center">

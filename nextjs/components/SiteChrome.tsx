@@ -19,7 +19,7 @@ export default function SiteChrome({ children, header, footer, editing }: {
         {utility ? (
           <header className="flex justify-center px-6 pb-4 pt-10 sm:pt-14">
             <a href="/" aria-label="RealismThrift home">
-              <Image src="/img/logo.webp" alt="RealismThrift" width={160} height={54} className="h-12 w-auto object-contain" priority />
+              <Image src="/img/logo-168.webp" alt="RealismThrift" width={48} height={48} unoptimized className="h-12 w-auto object-contain" priority />
             </a>
           </header>
         ) : header}

@@ -119,6 +119,10 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1080, 1200, 1600],
+    imageSizes: [64, 128, 256, 384],
+    qualities: [75],
     remotePatterns: [
       {
         protocol: 'https',
@@ -151,6 +155,12 @@ const nextConfig: NextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      ...['/images/:path*', '/img/:path*'].map(source => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' },
+        ],
+      })),
       ...['/email-preferences/:path*', '/api/email-preferences/:path*', '/outreach/:path*', '/api/outreach/:path*', '/oauth/consent', '/api/mcp'].map(source => ({
         source,
         headers: [
@@ -184,7 +194,6 @@ const nextConfig: NextConfig = {
     ];
   },
   output: 'standalone',
-  transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     // HMR can be disabled via DISABLE_HMR env var.
     // Do not modify—file watching is disabled to prevent flickering during agent edits.

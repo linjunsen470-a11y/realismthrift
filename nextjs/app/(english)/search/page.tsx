@@ -133,6 +133,7 @@ function SearchHero({
                 <Link
                   key={term}
                   href={searchHref(term, locale)}
+                  prefetch={false}
                   className="bg-white/10 border border-white/25 text-white px-4 py-2.5 rounded-[2px] font-montserrat font-bold text-[0.7rem] uppercase tracking-wider hover:bg-white/20 transition-all"
                 >
                   {term}
@@ -176,6 +177,7 @@ function ResultGroup({
           <Link
             key={result.id}
             href={localePath(result.href, locale)}
+            prefetch={false}
             className="group block rounded-[8px] border border-gray-100 bg-white px-6 py-5 transition-all hover:border-brand-red/10 hover:shadow-[0_10px_30px_rgba(0,0,0,0.04)]"
           >
             <div className="mb-3 flex items-center gap-3">
@@ -273,6 +275,7 @@ export default async function SearchPage({
                     <Link
                       key={term}
                       href={searchHref(term, locale)}
+                      prefetch={false}
                       className="rounded-[3px] border border-[#e0e0e0] bg-[#F5F5F0] px-4 py-2 text-[0.78rem] font-montserrat font-semibold text-[#333] transition-colors hover:border-brand-red/20 hover:text-brand-red"
                     >
                       {term}
@@ -430,6 +433,7 @@ export default async function SearchPage({
                       <Link
                         key={term}
                         href={searchHref(term, locale)}
+                        prefetch={false}
                         className="whitespace-nowrap rounded-[3px] border border-[#dfd2c2] bg-white px-3 py-2 text-[0.74rem] font-montserrat font-bold uppercase tracking-[0.08em] text-brand-dark transition-colors hover:border-brand-red/25 hover:text-brand-red sm:px-4"
                       >
                         {term}

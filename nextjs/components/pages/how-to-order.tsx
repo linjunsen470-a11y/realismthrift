@@ -237,6 +237,7 @@ export default function HowToOrderPage({
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
+              unoptimized
               className="object-cover"
             />
           </div>
@@ -319,6 +320,7 @@ export default function HowToOrderPage({
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
+              unoptimized
               className="object-cover"
             />
           </div>
@@ -334,6 +336,7 @@ export default function HowToOrderPage({
               )}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
+              unoptimized
               className="object-cover"
             />
           </div>

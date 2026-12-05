@@ -1,12 +1,13 @@
 import "@/app/internal-pages.css";
 import { defaultSocialImage } from "@/lib/metadata";
 import type { Metadata } from "next";
+import type { ComponentProps } from "react";
+import { draftMode } from "next/headers";
 import SanityImage from "@/components/blog/SanityImage";
 import Link from "next/link";
 import { PortableText } from "@portabletext/react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
-import type { TypedObject } from "sanity";
 import { portableTextComponents } from "@/components/blog/PortableTextComponents";
 import { ReadingTime } from "@/components/blog/ReadingTime";
 import { ShareButtons } from "@/components/blog/ShareButtons";
@@ -18,7 +19,7 @@ import {
 } from "@/lib/blog";
 import { hasUsableImageAsset, urlForImage } from "@/lib/sanity/image";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 // Cache each published article on first access, including newly published slugs.
 // Draft Mode continues to bypass the public page cache for editor previews.
@@ -87,7 +88,8 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const { isEnabled: isDraftModeEnabled } = await draftMode();
+  const post = await getBlogPostBySlug(slug, isDraftModeEnabled ? undefined : { stega: false });
 
   if (!post) {
     notFound();
@@ -184,7 +186,7 @@ export default async function BlogPostPage({
 
             <div className="rt-prose">
               <PortableText
-                value={post.body as TypedObject[]}
+                value={post.body as ComponentProps<typeof PortableText>["value"]}
                 components={portableTextComponents}
               />
             </div>

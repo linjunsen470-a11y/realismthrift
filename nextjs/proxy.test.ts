@@ -93,4 +93,20 @@ describe("language entry proxy", () => {
     expect(response.headers.get("location")).toBeNull();
     expect(response.cookies.get(LANGUAGE_SESSION_COOKIE)).toBeUndefined();
   });
+
+  it("pre-filters crawlers, prefetches, returning sessions, and same-origin navigations in matcher config", async () => {
+    const { config } = await import("./proxy");
+    expect(config.matcher).toHaveLength(3);
+    for (const entry of config.matcher) {
+      expect(entry.has).toEqual(expect.arrayContaining([
+        { type: "header", key: "sec-fetch-mode", value: "navigate" },
+        { type: "header", key: "sec-fetch-dest", value: "document" },
+      ]));
+      expect(entry.missing).toEqual(expect.arrayContaining([
+        { type: "cookie", key: LANGUAGE_SESSION_COOKIE, value: "1" },
+        { type: "header", key: "sec-fetch-site", value: "same-origin" },
+        { type: "header", key: "next-router-prefetch" },
+      ]));
+    }
+  });
 });
