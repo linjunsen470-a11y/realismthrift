@@ -152,7 +152,7 @@ export function HeaderClient({
             className={`rt-nav-list${isMenuOpen ? " is-open" : ""}`}
           >
             <li className="rt-mobile-search-item">
-              <Link href={searchHref("", locale)} onClick={closeMenu}>
+              <Link href={searchHref("", locale)} prefetch={false} onClick={closeMenu}>
                 <Search size={16} aria-hidden="true" />
                 {t(" Search the Site")}
               </Link>

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { defineQuery } from "next-sanity";
 import { BlogPostCard, BlogPostDetail } from "@/types";
 import { sanityFetch } from "@/lib/sanity/live";
@@ -93,19 +94,25 @@ export async function getAllBlogPosts(): Promise<BlogPostCard[]> {
   return data;
 }
 
+const fetchBlogPostBySlug = cache(
+  async (slug: string, stega?: boolean): Promise<BlogPostDetail | null> => {
+    const { data } = await sanityFetch({
+      query: postBySlugQuery,
+      params: { slug },
+      tags: ["post"],
+      requestTag: "blog.by-slug",
+      stega,
+    });
+
+    return data ?? null;
+  },
+);
+
 export async function getBlogPostBySlug(
   slug: string,
   options?: { stega?: boolean }
 ): Promise<BlogPostDetail | null> {
-  const { data } = await sanityFetch({
-    query: postBySlugQuery,
-    params: { slug },
-    tags: ["post"],
-    requestTag: "blog.by-slug",
-    stega: options?.stega,
-  });
-
-  return data ?? null;
+  return fetchBlogPostBySlug(slug, options?.stega);
 }
 
 export async function getPrevNextPosts(publishedAt: string): Promise<{

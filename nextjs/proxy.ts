@@ -69,25 +69,51 @@ export function proxy(request: NextRequest) {
   return rememberSession(NextResponse.redirect(destination, 307), request);
 }
 
-// Match only published core routes and the two English-only entry pages.
+// Match only fresh external browser document entries so crawlers, prefetches,
+// in-site navigations, and returning session visits bypass Fluid Compute.
 export const config = {
   matcher: [
-    "/",
-    "/used-brand-clothes",
-    "/used-brand-shoes",
-    "/used-brand-bag",
-    "/about-us",
-    "/how-to-order",
-    "/faq",
-    "/contact-us",
-    "/privacy-policy",
-    "/terms-of-service",
-    "/blog",
-    "/search",
-    "/es/:path*",
-    "/fr/:path*",
-    "/ar/:path*",
-    "/vi/:path*",
-    "/id/:path*",
+    {
+      source: "/",
+      has: [
+        { type: "header", key: "sec-fetch-mode", value: "navigate" },
+        { type: "header", key: "sec-fetch-dest", value: "document" },
+      ],
+      missing: [
+        { type: "cookie", key: "rt_language_session", value: "1" },
+        { type: "header", key: "sec-fetch-site", value: "same-origin" },
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: ".*prefetch.*" },
+        { type: "header", key: "sec-purpose", value: ".*prefetch.*" },
+      ],
+    },
+    {
+      source: "/(used-brand-clothes|used-brand-shoes|used-brand-bag|about-us|how-to-order|faq|contact-us|privacy-policy|terms-of-service|blog|search)",
+      has: [
+        { type: "header", key: "sec-fetch-mode", value: "navigate" },
+        { type: "header", key: "sec-fetch-dest", value: "document" },
+      ],
+      missing: [
+        { type: "cookie", key: "rt_language_session", value: "1" },
+        { type: "header", key: "sec-fetch-site", value: "same-origin" },
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: ".*prefetch.*" },
+        { type: "header", key: "sec-purpose", value: ".*prefetch.*" },
+      ],
+    },
+    {
+      source: "/(es|fr|ar|vi|id)/:path*",
+      has: [
+        { type: "header", key: "sec-fetch-mode", value: "navigate" },
+        { type: "header", key: "sec-fetch-dest", value: "document" },
+      ],
+      missing: [
+        { type: "cookie", key: "rt_language_session", value: "1" },
+        { type: "header", key: "sec-fetch-site", value: "same-origin" },
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: ".*prefetch.*" },
+        { type: "header", key: "sec-purpose", value: ".*prefetch.*" },
+      ],
+    },
   ],
 };

@@ -46,18 +46,21 @@ field, or third-party geolocation request is introduced.
 ## Cache and images
 
 The 54 fixed core pages (nine per language) have no timed revalidation; code and
-translation changes take effect on deployment. The six homepages and blog index
-use a one-hour fallback. Blog articles are generated and cached on first access,
-including slugs published after deployment. Draft Mode bypasses the public cache.
-The signed Sanity webhook still invalidates the existing `post` tag on publication;
-the hourly fallback covers missed webhooks and future `publishedAt` dates.
-Revalidation occurs on access after expiry, so a visitor may receive stale content
-while it refreshes. The first-session language responses described above remain
-personalized and `no-store`.
+translation changes take effect on deployment. The six homepages, blog index,
+and blog articles use a 24-hour fallback. Blog articles are generated and cached
+on first access, including slugs published after deployment. Draft Mode bypasses
+the public cache. The signed Sanity webhook still invalidates the existing `post`
+tag on publication; the daily fallback covers missed webhooks and future
+`publishedAt` dates. Revalidation occurs on access after expiry, so a visitor
+may receive stale content while it refreshes. The first-session language
+responses described above remain personalized and `no-store`.
 
 `components/blog/SanityImage.tsx` sends responsive image requests directly to
-Sanity CDN, preserving the existing crop and aspect ratio. Local image fallbacks
-continue to use Next.js image optimization. No extra image files are generated.
+Sanity CDN, preserving the existing crop and aspect ratio, and serves local
+fallback images directly without Vercel image optimization. Larger local
+product and facility photos continue to use Next.js image optimization with a
+31-day `minimumCacheTTL`, while small static assets and decorative backgrounds
+are served directly.
 Keep `sizes` aligned with the rendered width and reserve `priority` for hero images.
 
 ## Maintaining copy

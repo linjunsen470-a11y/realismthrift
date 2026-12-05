@@ -18,13 +18,14 @@ function sanityLoader({ src, width, quality }: ImageLoaderProps) {
 }
 
 export default function SanityImage({ alt, ...props }: ImageProps) {
+  const isSanityCdn =
+    typeof props.src === "string" && props.src.startsWith("https://cdn.sanity.io/");
   return (
     <Image
       {...props}
       alt={alt}
-      loader={typeof props.src === "string" && props.src.startsWith("https://cdn.sanity.io/")
-        ? sanityLoader
-        : undefined}
+      loader={isSanityCdn ? sanityLoader : undefined}
+      unoptimized={isSanityCdn ? props.unoptimized : true}
     />
   );
 }

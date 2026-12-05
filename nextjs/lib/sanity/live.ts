@@ -6,7 +6,7 @@ export const { sanityFetch, SanityLive } = defineLive({
   client: sanityClient,
   serverToken: sanityReadToken || false,
   browserToken: false,
-  // Publishing still invalidates the post tag via /api/revalidate. Keep an
-  // hourly fallback for missed webhooks and future publishedAt dates.
-  fetchOptions: { revalidate: 3600 },
+  // Publishing still invalidates the post tag via /api/revalidate. Keep a
+  // daily fallback for missed webhooks and future publishedAt dates.
+  fetchOptions: { revalidate: 86400 },
 });

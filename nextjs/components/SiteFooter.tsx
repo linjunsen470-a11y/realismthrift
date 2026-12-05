@@ -89,7 +89,7 @@ export function SiteFooter({ locale = "en", data }: SiteFooterProps) {
                 <ul className="rt-footer-links">
                   {section.links.map((link) => (
                     <li key={link.label}>
-                      <Link href={link.href}>{link.label}</Link>
+                      <Link href={link.href} prefetch={false}>{link.label}</Link>
                     </li>
                   ))}
                 </ul>
@@ -116,7 +116,7 @@ export function SiteFooter({ locale = "en", data }: SiteFooterProps) {
                   <a href={`mailto:${data.contact.email}`}>{t("Email Us")}</a>
                 </li>
                 <li>
-                  <Link href={localePath("/#contact", locale)}>
+                  <Link href={localePath("/#contact", locale)} prefetch={false}>
                     {t("Inquiry Form")}
                   </Link>
                 </li>
@@ -162,12 +162,12 @@ export function SiteFooter({ locale = "en", data }: SiteFooterProps) {
 
           <div className="rt-footer-bottom-links">
             {isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.NEXT_PUBLIC_META_ENVIRONMENT) && (
-              <Link href={localePath("/privacy-policy#google-measurement", locale)}>
+              <Link href={localePath("/privacy-policy#google-measurement", locale)} prefetch={false}>
                 {t("Google measurement settings")}
               </Link>
             )}
             {data.bottom.links.map((link) => (
-              <Link key={link.label} href={link.href}>
+              <Link key={link.label} href={link.href} prefetch={false}>
                 {link.label}
               </Link>
             ))}

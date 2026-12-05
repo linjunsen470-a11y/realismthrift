@@ -30,6 +30,7 @@ export function BlogCard({
     <article className="rt-news-card">
       <Link
         href={`/blog/${post.slug}`}
+        prefetch={false}
         className="rt-news-card-thumb"
         aria-labelledby={thumbnailLabelId}
       >
@@ -78,12 +79,12 @@ export function BlogCard({
           ) : null}
         </div>
         <h2 className="rt-news-card-title" lang="en" dir="ltr">
-          <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+          <Link href={`/blog/${post.slug}`} prefetch={false}>{post.title}</Link>
         </h2>
         <p className="rt-news-card-excerpt" lang="en" dir="ltr">
           {post.excerpt}
         </p>
-        <Link href={`/blog/${post.slug}`} className="rt-news-card-link">
+        <Link href={`/blog/${post.slug}`} prefetch={false} className="rt-news-card-link">
           {t("Read More")}{" "}
           <span className="rt-sr-only">
             <TranslatedText locale={locale} text="about {title}" values={{ title }} />

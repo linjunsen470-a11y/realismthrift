@@ -237,6 +237,7 @@ export default function AboutUsPage({
                 )}
                 fill
                 sizes="(min-width: 768px) 33vw, 100vw"
+                unoptimized
                 className="object-cover"
               />
             </div>
@@ -248,6 +249,7 @@ export default function AboutUsPage({
                 )}
                 fill
                 sizes="(min-width: 768px) 33vw, 100vw"
+                unoptimized
                 className="object-cover"
               />
             </div>
@@ -425,6 +427,7 @@ export default function AboutUsPage({
                       })}
                       fill
                       sizes="96px"
+                      unoptimized={staff.img !== "adrian.jpg" && staff.img !== "marcus.jpg"}
                       className="object-cover"
                     />
                   </div>
@@ -469,7 +472,7 @@ export default function AboutUsPage({
                 "RealismThrift Massive Warehouse Inventory - Large Scale Stock of Sorted Second Hand Sneakers Ready for Wholesale Export",
               )}
               fill
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
               className="object-cover"
             />
           </div>
@@ -480,7 +483,7 @@ export default function AboutUsPage({
                 "RealismThrift loading dock for containers of second-hand goods",
               )}
               fill
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
               className="object-cover"
             />
           </div>
@@ -491,7 +494,7 @@ export default function AboutUsPage({
                 "RealismThrift Branded Shoe Sorting Station - Strict Grade A Quality Control for Export Sneakers and Footwear",
               )}
               fill
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
               className="object-cover"
             />
           </div>
@@ -502,7 +505,8 @@ export default function AboutUsPage({
                 "RealismThrift Designer Bag Inspection Room - Professional Quality Verification for Wholesale Used Handbags and Backpacks",
               )}
               fill
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
+              unoptimized
               className="object-cover"
             />
           </div>
