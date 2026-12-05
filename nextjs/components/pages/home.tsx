@@ -219,10 +219,10 @@ export default async function Home({
       icon: MapPin,
     },
   ];
-  const latestPosts =
-    process.env.NEXT_PHASE === "phase-production-build"
-      ? await getLatestBlogPosts().catch(() => null)
-      : await getLatestBlogPosts();
+  // Propagate CMS failures during both build and ISR revalidation so Vercel
+  // keeps the previous healthy deployment or cached page instead of hiding
+  // the blog section for 24 hours.
+  const latestPosts = await getLatestBlogPosts();
 
   const organizationSchema = getOrganizationSchema();
   const websiteSchema = getWebsiteSchema();
@@ -774,9 +774,7 @@ export default async function Home({
         </div>
       </section>
 
-      {latestPosts ? (
-        <LatestBlogSection locale={locale} posts={latestPosts} />
-      ) : null}
+      <LatestBlogSection locale={locale} posts={latestPosts} />
     </div>
   );
 }

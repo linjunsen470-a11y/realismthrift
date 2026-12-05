@@ -25,13 +25,10 @@ export const metadata: Metadata = createPageMetadata({
 export const revalidate = 86400;
 
 export default async function BlogPage() {
-  // Keep builds resilient to CMS outages, but let runtime ISR revalidation fail
-  // so Vercel continues serving the last valid cached blog list instead of caching an error state.
-  const result =
-    process.env.NEXT_PHASE === "phase-production-build"
-      ? await getAllBlogPosts().catch(() => null)
-      : await getAllBlogPosts();
-  const posts = result ?? [];
+  // Propagate CMS failures during both build and ISR revalidation so Vercel
+  // keeps serving the previous healthy deployment or cached page instead of
+  // caching an unavailable state for 24 hours.
+  const posts = await getAllBlogPosts();
   const blogSchema = getCollectionPageSchema({
     name: "Used Goods Wholesale Buying Guides",
     description:
@@ -91,11 +88,9 @@ export default async function BlogPage() {
             </div>
           ) : (
             <div className="rt-empty-state">
-              <h3>{result === null ? "Articles temporarily unavailable" : "Buying guides coming soon"}</h3>
+              <h3>Buying guides coming soon</h3>
               <p>
-                {result === null
-                  ? "Please try again shortly. You can still browse our products or contact our team for buying advice."
-                  : "We are preparing wholesale buying guides. Browse our products or contact our team for help with your order."}
+                We are preparing wholesale buying guides. Browse our products or contact our team for help with your order.
               </p>
               <Link href="/" className="rt-news-footer-link">
                 Return Home <ArrowRight size={16} strokeWidth={2.25} />
