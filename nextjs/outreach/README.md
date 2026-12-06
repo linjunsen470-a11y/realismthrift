@@ -41,10 +41,11 @@ private plugin wrappers use the same workflow and cloud App.
 ## Runtime settings
 
 Keep credentials server-side. Do not print or commit values. See the [environment template](../.env.example)
-for names. Production requires the outreach Neon URLs, credential/rate-limit
-keys, Google OAuth client settings, operator ID and pinned Supabase OAuth client
-ID. The encrypted Google refresh token is stored by `/outreach/connect`.
-Existing Gmail plugin credentials are separate.
+for names. Production requires the server-only Supabase credentials (`SUPABASE_URL`
+and `SUPABASE_SECRET_KEY`, with optional `SUPABASE_SERVICE_ROLE_KEY` fallback),
+credential/rate-limit keys, Google OAuth client settings, operator ID and pinned
+Supabase OAuth client ID. The encrypted Google refresh token is stored by
+`/outreach/connect`. Existing Gmail plugin credentials are separate.
 
 `OUTREACH_SENDING_ENABLED` controls sends. `OUTREACH_RFC8058_VERIFIED` records
 received-message verification. `OUTREACH_DKIM_MODE` is `google` or `own`;
@@ -83,36 +84,71 @@ dependency includes the fix; the MIME identity regression test must remain green
 
 ## Maintenance and verification
 
-### Neon recovery baseline (2026-11-06)
+### Database storage and cutover reconciliation (Supabase)
 
-The `Realismthrift` Neon project remains on the free plan with a six-hour restore
-window. Its single free manual snapshot was created from `production` at
-2026-11-05 17:46:02 UTC (2026-11-06 01:46:02 Singapore time):
-`audit-baseline-20261106`, ID `snap-cold-field-b5ry38dt`, approximately 34 MB.
-The snapshot listing confirms it exists; no restore rehearsal was performed.
-This is a fixed recovery point, not scheduled backup coverage for later writes.
-No paid upgrade, backup scheduler, or extra infrastructure was introduced.
+Outreach tables (`outreach_contacts`, `outreach_messages`, `outreach_events`,
+`outreach_preference_tokens`), business SQL functions, and the restricted
+`service_role`-only `outreach_execute` RPC live in Supabase alongside the inquiry
+tables. `outreach_execute` runs `SECURITY DEFINER` under the dedicated
+least-privilege PostgreSQL role `outreach_sql_executor` (`NOLOGIN NOBYPASSRLS`),
+which holds `SELECT`/`INSERT`/`UPDATE` only on those four `outreach_*` tables and
+`EXECUTE` only on the 13 `outreach_*` business functions (no `DELETE`, no `CREATE`,
+and kernel-enforced denial on `inquiries`, `rt_leads`, `auth`, `storage`, `vault`,
+and all other tables), backed by the SQL allowlist. Keep `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` scoped to Vercel
+`Production` only (never `Preview`); changing environment targets only affects
+new deployments, so any historical Preview deployments created while Preview had
+production credentials must be deleted/retired in Vercel (or credentials rotated)
+to revoke access retroactively.
 
-Before a risky database change, check the current restore window and snapshot
-availability in Neon. Restore to a separate branch and validate before any
-production cutover. Never replay email sends after restoring historical state:
-reconcile Gmail Sent, suppressions and send reservations first. A longer restore
-window or recurring snapshots requires a separate cost decision. Local test and
-production owner credentials still need separation before running destructive
-database tests; an environment flag alone is not isolation.
+Historical data was migrated from Neon; retain the legacy Neon project
+temporarily as a read-only rollback reference until post-cutover stability is
+confirmed. **Before and immediately after cutting Production over from Neon to
+Supabase**, complete this reconciliation checklist so no final Neon writes
+(especially public one-click unsubscribes or in-flight sends) are lost:
+
+1. Pause sending (`OUTREACH_SENDING_ENABLED=false` and keep automated workflows
+   such as n8n stopped) during the cutover window.
+2. Compare Neon vs Supabase row counts and max `updated_at`/`created_at` on all
+   four `outreach_*` tables. Export and replay any Neon rows created or updated
+   after the initial migration snapshot — prioritizing `unsubscribe`,
+   `hard_bounce`, `complaint`, `reply`, `send_approved`, and `sending`/`sent`/
+   `send_unknown` message state changes.
+3. Merge and deploy the Supabase cutover commit to Production, and confirm the
+   active Vercel Production deployment SHA matches the merged commit.
+4. **Confirm Neon writes have ended before taking the final delta**: wait at
+   least 2 minutes after the new Production deployment becomes active (exceeding
+   the 60s serverless `maxDuration` so in-flight old-deployment handlers drain),
+   then set the Neon production database read-only
+   (`ALTER DATABASE <db> SET default_transaction_read_only = on`) — or confirm
+   zero active write connections in `pg_stat_activity` and unchanged
+   `max(updated_at)`/`max(created_at)` across two checks 60 seconds apart.
+5. Run the final Neon → Supabase delta check for any writes that arrived during
+   the deploy window (notably public `/api/email-preferences/one-click` or
+   `/api/email-preferences` requests) and apply them idempotently to Supabase
+   before re-enabling sends.
+6. Never replay email sends after restoring or reconciling state: reconcile
+   Gmail Sent, suppressions and send reservations (`reconcile_outreach_send`)
+   first.
 
 ### Migrations and release checks
 
-Run migrations explicitly with `node outreach/migrate.mjs`; do not edit applied
-SQL or migration hashes. Migration 0004 supplies existing-draft import and the
-mailbox-aware quota claim. Old database fields/functions remain for historical
+All Supabase outreach migrations live under `nextjs/supabase/migrations/` (matching
+the remote `supabase_migrations.schema_migrations` history). Verify installed
+tables, narrowed `outreach_execute` guards, and the 5-argument
+`outreach_claim_send` overload with `node outreach/migrate.mjs`. Historical
+Drizzle migrations in `nextjs/outreach/migrations/` remain for reference; do not
+edit applied SQL. Old database fields/functions remain for historical
 compatibility, not an agent approval workflow. No cleanup migration deletes
 contacts, suppression, consent or sending evidence.
 
 Run unit tests, TypeScript and ESLint for changed code. The isolated database
-and HTTP scripts require `OUTREACH_DATABASE_TEST_ALLOWED=true` and nonproduction
-Neon URLs; they do not send real mail. The database verification script exercises the
-current five-argument claim. Login browser tests mock form submission.
+and HTTP verification scripts (`verify-database.mjs`, `verify-http.mjs`) require
+`OUTREACH_DATABASE_TEST_ALLOWED=true` and dedicated test-only credentials
+(`OUTREACH_TEST_SUPABASE_URL` and `OUTREACH_TEST_SUPABASE_SECRET_KEY` or
+`OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY`); they refuse to target the production
+Supabase project and do not send real mail. Login browser tests mock form
+submission.
 
 Release the existing server and plugin IDs, preserving audience and OAuth
 bindings. Refresh/rescan the existing cloud App after tool-definition changes;
