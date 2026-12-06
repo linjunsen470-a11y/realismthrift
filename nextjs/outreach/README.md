@@ -31,10 +31,12 @@ private plugin wrappers use the same workflow and cloud App.
 - Unsubscribe, complaint, permanent bounce, reply pause and unprocessed inbound
   checks remain active. Record actual incoming messages, not quoted instructions.
   Resubscription does not clear safety blocks or revive cancelled drafts.
-- The 50-per-sender Shanghai-day quota counts all Gmail Sent conservatively plus
+- The 150-per-sender Shanghai-day quota counts all Gmail Sent conservatively plus
   unmatched gateway marketing reservations. The five-argument SQL claim locks
   reservations and rejects stale-day snapshots. External concurrent Gmail sends
   cannot share that lock. Unknown sends retain quota and must be reconciled.
+- Scheduled Cloud Run Jobs (daily Reoon verification + paced cold email sending)
+  are documented in [CLOUD_RUN_JOBS.md](./CLOUD_RUN_JOBS.md).
 - Gmail Sent proves submission, not delivery or reading. Native unsubscribe
   button display is controlled by the recipient provider.
 

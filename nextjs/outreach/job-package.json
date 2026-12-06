@@ -1,0 +1,14 @@
+{
+  "name": "realismthrift-outreach-job",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "2.114.0",
+    "drizzle-orm": "0.45.3",
+    "mailparser": "3.9.33",
+    "nodemailer": "10.1.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.1"
+  }
+}

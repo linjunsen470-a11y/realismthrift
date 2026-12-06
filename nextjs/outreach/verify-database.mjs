@@ -223,7 +223,7 @@ try {
     "select outreach_import_contact($1,$2) as id",
     [quotaEmail, "database_concurrency_test"],
   );
-  const fixtureRows = Array.from({ length: 55 }, (_, i) => ({
+  const fixtureRows = Array.from({ length: 155 }, (_, i) => ({
     contact_id: quotaContactId,
     purpose: "cold_marketing",
     sender: quotaSender,
@@ -247,14 +247,14 @@ try {
       ),
     ),
   );
-  assert.equal(claims.filter(rows => rows[0].result.status === "claimed").length, 50);
+  assert.equal(claims.filter(rows => rows[0].result.status === "claimed").length, 150);
   assert.equal(claims.filter(rows => rows[0].result.status === "daily_limit").length, 5);
   const [duplicate] = await query(
     "select outreach_claim_send($1::uuid,$2,$3,$4::jsonb,timezone('Asia/Shanghai',now())::date) as result",
     [prepared[0].id, hashFor("fingerprint"), version, "[]"],
   );
   assert.notEqual(duplicate.result.status, "claimed");
-  console.log("55 concurrent claims via isolated Supabase RPC: exactly 50 reserved; duplicate claim refused.");
+  console.log("155 concurrent claims via isolated Supabase RPC: exactly 150 reserved; duplicate claim refused.");
 } catch (error) {
   console.error("Isolated Supabase database verification failed", {
     name: error?.name || "Error",
