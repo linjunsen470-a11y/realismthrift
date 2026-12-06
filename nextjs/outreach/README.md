@@ -89,17 +89,23 @@ dependency includes the fix; the MIME identity regression test must remain green
 Outreach tables (`outreach_contacts`, `outreach_messages`, `outreach_events`,
 `outreach_preference_tokens`), business SQL functions, and the restricted
 `service_role`-only `outreach_execute` RPC live in Supabase alongside the inquiry
-tables. `outreach_execute` is restricted to `SELECT`/`WITH`/`INSERT`/`UPDATE` on
-those four `outreach_*` tables and the `outreach_*` business functions (no
-`DELETE`, no access to `inquiries`, `rt_leads`, `auth`, `vault`, or catalogs).
-Keep `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
-scoped to Vercel `Production` only (never `Preview`).
+tables. `outreach_execute` runs `SECURITY DEFINER` under the dedicated
+least-privilege PostgreSQL role `outreach_sql_executor` (`NOLOGIN NOBYPASSRLS`),
+which holds `SELECT`/`INSERT`/`UPDATE` only on those four `outreach_*` tables and
+`EXECUTE` only on the 13 `outreach_*` business functions (no `DELETE`, no `CREATE`,
+and kernel-enforced denial on `inquiries`, `rt_leads`, `auth`, `storage`, `vault`,
+and all other tables), backed by the SQL allowlist. Keep `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` scoped to Vercel
+`Production` only (never `Preview`); changing environment targets only affects
+new deployments, so any historical Preview deployments created while Preview had
+production credentials must be deleted/retired in Vercel (or credentials rotated)
+to revoke access retroactively.
 
 Historical data was migrated from Neon; retain the legacy Neon project
 temporarily as a read-only rollback reference until post-cutover stability is
 confirmed. **Before and immediately after cutting Production over from Neon to
 Supabase**, complete this reconciliation checklist so no final Neon writes
-(especially one-click unsubscribes or in-flight sends) are lost:
+(especially public one-click unsubscribes or in-flight sends) are lost:
 
 1. Pause sending (`OUTREACH_SENDING_ENABLED=false` and keep automated workflows
    such as n8n stopped) during the cutover window.
@@ -108,12 +114,20 @@ Supabase**, complete this reconciliation checklist so no final Neon writes
    after the initial migration snapshot — prioritizing `unsubscribe`,
    `hard_bounce`, `complaint`, `reply`, `send_approved`, and `sending`/`sent`/
    `send_unknown` message state changes.
-3. Merge and deploy the Supabase cutover commit to Production.
-4. Immediately after Production begins serving on Supabase, re-check Neon once
-   more for any writes that arrived during the deploy window (notably public
-   `/api/email-preferences/one-click` or `/api/email-preferences` requests) and
-   apply them idempotently to Supabase before re-enabling sends.
-5. Never replay email sends after restoring or reconciling state: reconcile
+3. Merge and deploy the Supabase cutover commit to Production, and confirm the
+   active Vercel Production deployment SHA matches the merged commit.
+4. **Confirm Neon writes have ended before taking the final delta**: wait at
+   least 2 minutes after the new Production deployment becomes active (exceeding
+   the 60s serverless `maxDuration` so in-flight old-deployment handlers drain),
+   then set the Neon production database read-only
+   (`ALTER DATABASE <db> SET default_transaction_read_only = on`) — or confirm
+   zero active write connections in `pg_stat_activity` and unchanged
+   `max(updated_at)`/`max(created_at)` across two checks 60 seconds apart.
+5. Run the final Neon → Supabase delta check for any writes that arrived during
+   the deploy window (notably public `/api/email-preferences/one-click` or
+   `/api/email-preferences` requests) and apply them idempotently to Supabase
+   before re-enabling sends.
+6. Never replay email sends after restoring or reconciling state: reconcile
    Gmail Sent, suppressions and send reservations (`reconcile_outreach_send`)
    first.
 

@@ -21,9 +21,10 @@ if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") {
   throw new Error("Set OUTREACH_DATABASE_TEST_ALLOWED=true only for an isolated test database.");
 }
 const parsedUrl = new URL(url);
+const isLoopback = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedUrl.hostname);
 if (
   parsedUrl.hostname === PRODUCTION_PROJECT_HOST ||
-  (process.env.SUPABASE_URL?.trim() && parsedUrl.origin === new URL(process.env.SUPABASE_URL.trim()).origin)
+  (!isLoopback && process.env.SUPABASE_URL?.trim() && parsedUrl.origin === new URL(process.env.SUPABASE_URL.trim()).origin)
 ) {
   throw new Error("Refusing to run destructive database verification against the production Supabase project.");
 }
