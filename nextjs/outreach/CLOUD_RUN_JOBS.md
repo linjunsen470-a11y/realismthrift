@@ -18,7 +18,7 @@ Minimal, duplicate-safe Cloud Run Jobs + Cloud Scheduler runtime that directly r
 
 1. **`realismthrift-reoon-verify-schedule`** (`0 2 * * *`, `Asia/Shanghai`): Invokes `realismthrift-reoon-verify` to atomically claim and submit up to **150** fresh leads to Reoon Bulk Power Mode, save `email_verification_job_id`, and poll until complete.
 2. **`realismthrift-reoon-poll-schedule`** (`45 2 * * *`, `Asia/Shanghai`): Invokes the dedicated `realismthrift-reoon-poll` job (`REOON_POLL_ONLY=true` baked into job env, plain `roles/run.invoker`, no `:run` overrides required) to harvest any slow bulk task without ever submitting a second batch.
-3. **`realismthrift-outreach-send-schedule`** (`0 9,11,14,16,18 * * *`, `Asia/Shanghai`): Invokes `realismthrift-outreach-send` across 5 batches × max `30` sends/batch = **150/day hard cap** (or set `OUTREACH_JOB_MAX_PER_RUN=10` for 50/day during initial warmup), with `8–20s` random inter-send jitter (`tasks=1`, `max-retries=0`, `task-timeout=1800s`).
+3. **`realismthrift-outreach-send-schedule`** (`0 9,13,17 * * *`, `Asia/Shanghai`): Invokes `realismthrift-outreach-send` across 3 batches × max `50` sends/batch = **150/day hard cap**. With `OUTREACH_JOB_BATCH_HOURS="9/13/17"`, each batch dynamically spreads available ready `valid` leads evenly across the remaining batches of the day (`ceil(pool / remainingBatches)` capped at `50`) so later batches avoid empty runs on lower-yield Reoon days, with `8–20s` random inter-send jitter (`tasks=1`, `max-retries=0`, `task-timeout=1800s`).
 
 ## Secret Manager & IAM Bindings (Project `canvas-verve-481408-g0`, Region `us-west1`)
 

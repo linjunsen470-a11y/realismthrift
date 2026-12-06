@@ -53,6 +53,8 @@ export type ScheduledSendSummary = {
   quota_day: string;
   quota_used_start: number;
   quota_remaining_start: number;
+  remaining_batches_today: number;
+  target_batch_size: number;
   drafts_auto_created: number;
   drafts_ready_to_create_preview: number;
   stale_404_already_sent_in_gmail: number;
@@ -134,6 +136,41 @@ function createLeadsSupabaseClient(): SupabaseClient {
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
+}
+
+function parseBatchHours(raw?: string): number[] {
+  if (!raw?.trim()) return [];
+  const hours = raw
+    .split(/[/,;\s]+/)
+    .map((part) => Number.parseInt(part.trim(), 10))
+    .filter((h) => Number.isInteger(h) && h >= 0 && h <= 23);
+  return [...new Set(hours)].sort((a, b) => a - b);
+}
+
+function currentShanghaiHour(now = new Date()): number {
+  const raw = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Shanghai",
+    hour: "2-digit",
+    hour12: false,
+  }).format(now);
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed % 24 : 0;
+}
+
+async function countReadyValidLeads(supabase: SupabaseClient): Promise<number> {
+  const { count, error } = await supabase
+    .from("rt_leads")
+    .select("id", { count: "exact", head: true })
+    .eq("email_verification_status", "valid")
+    .eq("do_not_contact", false)
+    .eq("draft_status", "not_started")
+    .eq("outreach_status", "not_started")
+    .not("opening_line", "is", null)
+    .not("email", "is", null);
+  if (error) {
+    throw new OutreachError("database_unavailable", 503);
+  }
+  return count ?? 0;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -376,7 +413,8 @@ async function preparePersonalizedDrafts(
 
 export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
   const dryRun = (process.env.DRY_RUN ?? "true").trim().toLowerCase() !== "false";
-  const maxPerRun = envInt("OUTREACH_JOB_MAX_PER_RUN", 30, 1, 150);
+  const maxPerRun = envInt("OUTREACH_JOB_MAX_PER_RUN", 50, 1, 150);
+  const batchHours = parseBatchHours(process.env.OUTREACH_JOB_BATCH_HOURS);
   const minDelaySec = envInt("OUTREACH_JOB_MIN_DELAY_SEC", 8, 0, 300);
   const maxDelaySec = envInt("OUTREACH_JOB_MAX_DELAY_SEC", 20, minDelaySec, 600);
   const timeoutSec = envInt("OUTREACH_JOB_TIMEOUT_SEC", 1800, 60, 86400);
@@ -443,6 +481,8 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
     quota_day: quota.day,
     quota_used_start: quota.used,
     quota_remaining_start: quota.remaining,
+    remaining_batches_today: 1,
+    target_batch_size: Math.min(maxPerRun, quota.remaining),
     drafts_auto_created: 0,
     drafts_ready_to_create_preview: 0,
     stale_404_already_sent_in_gmail: 0,
@@ -466,8 +506,24 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
     return summary;
   }
 
-  const targetCount = Math.min(maxPerRun, quota.remaining);
   const supabase = createLeadsSupabaseClient();
+  let targetCount = Math.min(maxPerRun, quota.remaining);
+
+  // Evenly spread available verified leads across remaining scheduled batches today so later
+  // batches do not run empty on days when Reoon yields fewer than 150 valid addresses.
+  if (testWhitelist.length === 0 && batchHours.length > 1) {
+    const nowHour = currentShanghaiHour();
+    const remainingBatches = Math.max(1, batchHours.filter((h) => h >= nowHour).length);
+    summary.remaining_batches_today = remainingBatches;
+    if (remainingBatches > 1) {
+      const readyValidCount = await countReadyValidLeads(supabase);
+      const effectivePool = Math.min(readyValidCount, quota.remaining);
+      if (effectivePool > 0) {
+        targetCount = Math.min(maxPerRun, quota.remaining, Math.max(1, Math.ceil(effectivePool / remainingBatches)));
+      }
+    }
+  }
+  summary.target_batch_size = targetCount;
 
   // Step 2.5: Automatically prepare Gmail drafts from verified rt_leads that already have opening_line filled.
   if (autoCreateDrafts) {
