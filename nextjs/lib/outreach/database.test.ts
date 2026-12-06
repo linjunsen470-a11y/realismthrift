@@ -45,7 +45,7 @@ describe("outreachDatabase Supabase RPC adapter", () => {
     globalThis.fetch = fetchMock as typeof fetch;
 
     const result = await outreachDatabase().execute<{ ok: boolean }>(
-      sql`select ${"buyer@example.com"},${new Date("2026-12-06T00:00:00.000Z")},${42n},${{ note: "$1 price" }},${10},${true},${null}`,
+      sql`select ${"buyer@example.com"},${new Date("2026-12-06T00:00:00.000Z")},${BigInt(42)},${{ note: "$1 price" }},${10},${true},${null}`,
     );
 
     expect(result).toEqual({ rows: [{ ok: true }] });
