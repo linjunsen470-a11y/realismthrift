@@ -1,8 +1,12 @@
 FROM node:24-slim AS builder
 WORKDIR /src
+ENV CI=true
+
+RUN npm install -g pnpm@12.18.0 --no-audit --no-fund
 
 COPY outreach/job-package.json ./package.json
-RUN npm install --no-audit --no-fund
+COPY outreach/job-pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY data/siteData.ts ./data/siteData.ts
 COPY lib/inquiries/supabase-fetch.ts ./lib/inquiries/supabase-fetch.ts
@@ -11,17 +15,17 @@ COPY outreach/reoon.ts ./outreach/reoon.ts
 COPY outreach/verify-emails.ts ./outreach/verify-emails.ts
 COPY outreach/scheduled-send.ts ./outreach/scheduled-send.ts
 
-RUN npx esbuild outreach/scheduled-send.ts \
+RUN pnpm exec esbuild outreach/scheduled-send.ts \
       --bundle --platform=node --format=esm --target=node24 \
       --packages=external \
       --alias:@/data/siteData=./data/siteData.ts \
       --outfile=dist/scheduled-send.mjs && \
-    npx esbuild outreach/verify-emails.ts \
+    pnpm exec esbuild outreach/verify-emails.ts \
       --bundle --platform=node --format=esm --target=node24 \
       --packages=external \
       --alias:@/data/siteData=./data/siteData.ts \
       --outfile=dist/verify-emails.mjs && \
-    npm prune --omit=dev
+    pnpm prune --prod
 
 FROM node:24-slim AS runtime
 WORKDIR /app

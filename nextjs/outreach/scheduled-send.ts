@@ -132,6 +132,10 @@ function createLeadsSupabaseClient(): SupabaseClient {
   });
 }
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -188,19 +192,20 @@ async function loadLeadVerificationMap(
     }
 
     // Fallback case-insensitive lookup for any emails not matched by exact lowercase `.in()`,
-    // handling legacy mixed-case rows in rt_leads safely.
+    // escaping LIKE wildcards (`%`, `_`, `\`) and verifying exact normalized equality in JS.
     const missed = chunk.filter((email) => !map.has(email));
     for (const email of missed) {
       const { data: ciData, error: ciErr } = await supabase
         .from("rt_leads")
         .select("id,email,company,country,email_verification_status,do_not_contact,opening_line,draft_status,outreach_status")
-        .ilike("email", email)
-        .limit(2);
+        .ilike("email", escapeLikePattern(email))
+        .limit(5);
       if (ciErr) {
         throw new OutreachError("database_unavailable", 503);
       }
       for (const row of (ciData || []) as LeadVerificationRow[]) {
         const normalized = normalizeEmail(row.email);
+        if (normalized !== email) continue;
         const existing = map.get(normalized);
         if (!existing || row.do_not_contact) {
           map.set(normalized, { ...row, email: normalized });
@@ -213,14 +218,14 @@ async function loadLeadVerificationMap(
 
 async function verifyOnDemandWithReoon(
   supabase: SupabaseClient,
-  email: string,
+  lead: Pick<LeadVerificationRow, "id" | "email">,
   allowRoleAccount: boolean,
 ): Promise<LeadVerificationStatus> {
   const apiKey = process.env.REOON_EMAIL_VERIFY_API_KEY?.trim();
   if (!apiKey) {
     throw new OutreachError("reoon_not_configured", 503);
   }
-  const detail = await verifySingleEmailWithReoon(apiKey, email, "power");
+  const detail = await verifySingleEmailWithReoon(apiKey, lead.email, "power");
   const evaluated = evaluateReoonResult(detail, { allowRoleAccount });
   const nowIso = new Date().toISOString();
   const { error } = await supabase
@@ -241,7 +246,7 @@ async function verifyOnDemandWithReoon(
           }
         : {}),
     })
-    .ilike("email", email);
+    .eq("id", lead.id);
   if (error) {
     throw new OutreachError("database_unavailable", 503);
   }
@@ -262,23 +267,31 @@ async function preparePersonalizedDrafts(
   dryRun: boolean,
   skippedByReason: Record<string, number>,
 ): Promise<{ created: number; previewCount: number }> {
-  let query = supabase
-    .from("rt_leads")
-    .select("id,email,company,country,opening_line,draft_status,outreach_status,email_verification_status,do_not_contact")
-    .eq("email_verification_status", "valid")
-    .eq("do_not_contact", false)
-    .eq("draft_status", "not_started")
-    .eq("outreach_status", "not_started")
-    .not("opening_line", "is", null)
-    .not("email", "is", null)
-    .order("id", { ascending: true })
-    .limit(Math.min(limitCount * 2, 200));
-
-  if (testWhitelist.length > 0) {
-    query = query.in("email", testWhitelist);
-  }
-
-  const { data, error } = await query;
+  const { data, error } =
+    testWhitelist.length > 0
+      ? await supabase
+          .from("rt_leads")
+          .select("id,email,company,country,opening_line,draft_status,outreach_status,email_verification_status,do_not_contact")
+          .eq("email_verification_status", "valid")
+          .eq("do_not_contact", false)
+          .eq("draft_status", "not_started")
+          .eq("outreach_status", "not_started")
+          .not("opening_line", "is", null)
+          .not("email", "is", null)
+          .in("email", testWhitelist)
+          .order("id", { ascending: true })
+          .limit(Math.min(limitCount * 2, 200))
+      : await supabase
+          .from("rt_leads")
+          .select("id,email,company,country,opening_line,draft_status,outreach_status,email_verification_status,do_not_contact")
+          .eq("email_verification_status", "valid")
+          .eq("do_not_contact", false)
+          .eq("draft_status", "not_started")
+          .eq("outreach_status", "not_started")
+          .not("opening_line", "is", null)
+          .not("email", "is", null)
+          .order("id", { ascending: true })
+          .limit(Math.min(limitCount * 2, 200));
   if (error) {
     throw new OutreachError("database_unavailable", 503);
   }
@@ -465,7 +478,7 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
 
   // Step 3: Load candidate drafts safely within outreach_execute allowlist.
   const seenContacts = new Set<string>();
-  const sendableCandidates: CandidateDraftRow[] = [];
+  const sendableCandidates: (CandidateDraftRow & { leadId: number | null })[] = [];
 
   const maxScanRows = testWhitelist.length > 0 ? Math.min(fetchLimit, 100) : Math.max(fetchLimit, 4000);
   const pageSize = Math.min(fetchLimit, 200);
@@ -574,7 +587,7 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
           lead &&
           (!lead.email_verification_status || lead.email_verification_status === "not_checked")
         ) {
-          const verifiedStatus = await verifyOnDemandWithReoon(supabase, candidate.email, allowRoleAccount);
+          const verifiedStatus = await verifyOnDemandWithReoon(supabase, lead, allowRoleAccount);
           summary.verified_on_demand += 1;
           check = isLeadVerificationAllowed(verifiedStatus, { requireVerified, allowRisky });
         }
@@ -584,7 +597,7 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
           continue;
         }
 
-        sendableCandidates.push(candidate);
+        sendableCandidates.push({ ...candidate, leadId: lead?.id ?? null });
       }
     }
 
@@ -628,18 +641,24 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
         const result = await sendApprovedOutreach(candidate.id);
         sentOrReviewed += 1;
         summary.sent_or_reviewed = sentOrReviewed;
-        // Keep rt_leads synchronized with sent outreach messages.
-        await supabase
-          .from("rt_leads")
-          .update({
-            draft_status: "sent",
-            outreach_status: "completed",
-            gmail_message_id: result.message_id || null,
-            gmail_thread_id: result.thread_id || null,
-            last_contacted_at: new Date().toISOString(),
-          })
-          .ilike("email", candidate.email)
-          .eq("do_not_contact", false);
+        const sentMessageId =
+          "message_id" in result && typeof result.message_id === "string" ? result.message_id : null;
+        const sentThreadId =
+          "thread_id" in result && typeof result.thread_id === "string" ? result.thread_id : null;
+        // Keep rt_leads synchronized with sent outreach messages using exact lead primary key.
+        if (candidate.leadId !== null) {
+          await supabase
+            .from("rt_leads")
+            .update({
+              draft_status: "sent",
+              outreach_status: "completed",
+              gmail_message_id: sentMessageId,
+              gmail_thread_id: sentThreadId,
+              last_contacted_at: new Date().toISOString(),
+            })
+            .eq("id", candidate.leadId)
+            .eq("do_not_contact", false);
+        }
         console.log(
           JSON.stringify({
             event: "outreach_sent",
@@ -662,11 +681,13 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
               set status = 'cancelled', updated_at = now()
               where id = ${candidate.id}::uuid and status = 'draft'
             `);
-            await supabase
-              .from("rt_leads")
-              .update({ draft_status: "sent", outreach_status: "completed" })
-              .ilike("email", candidate.email)
-              .eq("do_not_contact", false);
+            if (candidate.leadId !== null) {
+              await supabase
+                .from("rt_leads")
+                .update({ draft_status: "sent", outreach_status: "completed" })
+                .eq("id", candidate.leadId)
+                .eq("do_not_contact", false);
+            }
           }
           console.warn(
             JSON.stringify({
@@ -686,18 +707,20 @@ export async function runScheduledSendJob(): Promise<ScheduledSendSummary> {
             set status = 'cancelled', updated_at = now()
             where id = ${candidate.id}::uuid and status = 'draft'
           `);
-          await supabase
-            .from("rt_leads")
-            .update({
-              draft_status: "not_started",
-              gmail_draft_id: null,
-              gmail_message_id: null,
-              gmail_thread_id: null,
-              draft_created_at: null,
-            })
-            .ilike("email", candidate.email)
-            .eq("draft_status", "created")
-            .eq("do_not_contact", false);
+          if (candidate.leadId !== null) {
+            await supabase
+              .from("rt_leads")
+              .update({
+                draft_status: "not_started",
+                gmail_draft_id: null,
+                gmail_message_id: null,
+                gmail_thread_id: null,
+                draft_created_at: null,
+              })
+              .eq("id", candidate.leadId)
+              .eq("draft_status", "created")
+              .eq("do_not_contact", false);
+          }
         }
         console.log(
           JSON.stringify({

@@ -14,6 +14,7 @@
 !/outreach/Dockerfile
 !/outreach/cloudbuild.yaml
 !/outreach/job-package.json
+!/outreach/job-pnpm-lock.yaml
 !/outreach/reoon.ts
 !/outreach/verify-emails.ts
 !/outreach/scheduled-send.ts
