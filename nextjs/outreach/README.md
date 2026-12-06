@@ -84,29 +84,57 @@ dependency includes the fix; the MIME identity regression test must remain green
 
 ## Maintenance and verification
 
-### Database storage (Supabase)
+### Database storage and cutover reconciliation (Supabase)
 
 Outreach tables (`outreach_contacts`, `outreach_messages`, `outreach_events`,
 `outreach_preference_tokens`), business SQL functions, and the restricted
 `service_role`-only `outreach_execute` RPC live in Supabase alongside the inquiry
-tables. Historical data was migrated from Neon; retain the legacy Neon project
+tables. `outreach_execute` is restricted to `SELECT`/`WITH`/`INSERT`/`UPDATE` on
+those four `outreach_*` tables and the `outreach_*` business functions (no
+`DELETE`, no access to `inquiries`, `rt_leads`, `auth`, `vault`, or catalogs).
+Keep `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
+scoped to Vercel `Production` only (never `Preview`).
+
+Historical data was migrated from Neon; retain the legacy Neon project
 temporarily as a read-only rollback reference until post-cutover stability is
-confirmed. Never replay email sends after restoring historical state: reconcile
-Gmail Sent, suppressions and send reservations first.
+confirmed. **Before and immediately after cutting Production over from Neon to
+Supabase**, complete this reconciliation checklist so no final Neon writes
+(especially one-click unsubscribes or in-flight sends) are lost:
+
+1. Pause sending (`OUTREACH_SENDING_ENABLED=false` and keep automated workflows
+   such as n8n stopped) during the cutover window.
+2. Compare Neon vs Supabase row counts and max `updated_at`/`created_at` on all
+   four `outreach_*` tables. Export and replay any Neon rows created or updated
+   after the initial migration snapshot — prioritizing `unsubscribe`,
+   `hard_bounce`, `complaint`, `reply`, `send_approved`, and `sending`/`sent`/
+   `send_unknown` message state changes.
+3. Merge and deploy the Supabase cutover commit to Production.
+4. Immediately after Production begins serving on Supabase, re-check Neon once
+   more for any writes that arrived during the deploy window (notably public
+   `/api/email-preferences/one-click` or `/api/email-preferences` requests) and
+   apply them idempotently to Supabase before re-enabling sends.
+5. Never replay email sends after restoring or reconciling state: reconcile
+   Gmail Sent, suppressions and send reservations (`reconcile_outreach_send`)
+   first.
 
 ### Migrations and release checks
 
-Apply Supabase SQL migrations under `nextjs/supabase/migrations/` (via Supabase CLI
-or SQL Editor), and verify installed tables/functions with `node outreach/migrate.mjs`.
-Historical Drizzle migrations in `nextjs/outreach/migrations/` remain for reference;
-do not edit applied SQL. Old database fields/functions remain for historical
+All Supabase outreach migrations live under `nextjs/supabase/migrations/` (matching
+the remote `supabase_migrations.schema_migrations` history). Verify installed
+tables, narrowed `outreach_execute` guards, and the 5-argument
+`outreach_claim_send` overload with `node outreach/migrate.mjs`. Historical
+Drizzle migrations in `nextjs/outreach/migrations/` remain for reference; do not
+edit applied SQL. Old database fields/functions remain for historical
 compatibility, not an agent approval workflow. No cleanup migration deletes
 contacts, suppression, consent or sending evidence.
 
 Run unit tests, TypeScript and ESLint for changed code. The isolated database
-and HTTP scripts require `OUTREACH_DATABASE_TEST_ALLOWED=true` and nonproduction
-Supabase credentials; they do not send real mail. The database verification script
-exercises the current five-argument claim. Login browser tests mock form submission.
+and HTTP verification scripts (`verify-database.mjs`, `verify-http.mjs`) require
+`OUTREACH_DATABASE_TEST_ALLOWED=true` and dedicated test-only credentials
+(`OUTREACH_TEST_SUPABASE_URL` and `OUTREACH_TEST_SUPABASE_SECRET_KEY` or
+`OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY`); they refuse to target the production
+Supabase project and do not send real mail. Login browser tests mock form
+submission.
 
 Release the existing server and plugin IDs, preserving audience and OAuth
 bindings. Refresh/rescan the existing cloud App after tool-definition changes;

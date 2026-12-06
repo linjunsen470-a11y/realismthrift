@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 
@@ -6,10 +6,27 @@ for (const path of [".env.local", ".env.outreach.local"]) {
   try { process.loadEnvFile(path); } catch (error) { if (error.code !== "ENOENT") throw error; }
 }
 
-const url = process.env.SUPABASE_URL?.trim();
-const key = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-if (!url || !key) throw new Error("Configure SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) for an isolated Supabase test database first.");
-if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") throw new Error("Set OUTREACH_DATABASE_TEST_ALLOWED=true only for an isolated test database.");
+const PRODUCTION_PROJECT_HOST = "tjbeeackrjpojejxhnzq.supabase.co";
+const url = process.env.OUTREACH_TEST_SUPABASE_URL?.trim();
+const key =
+  process.env.OUTREACH_TEST_SUPABASE_SECRET_KEY?.trim() ||
+  process.env.OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+if (!url || !key) {
+  throw new Error(
+    "Configure isolated test credentials OUTREACH_TEST_SUPABASE_URL and OUTREACH_TEST_SUPABASE_SECRET_KEY (or OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY). Never reuse production SUPABASE_URL.",
+  );
+}
+if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") {
+  throw new Error("Set OUTREACH_DATABASE_TEST_ALLOWED=true only for an isolated test database.");
+}
+const parsedUrl = new URL(url);
+if (
+  parsedUrl.hostname === PRODUCTION_PROJECT_HOST ||
+  (process.env.SUPABASE_URL?.trim() && parsedUrl.origin === new URL(process.env.SUPABASE_URL.trim()).origin)
+) {
+  throw new Error("Refusing to run destructive database verification against the production Supabase project.");
+}
 
 const client = createClient(url, key, {
   auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
@@ -27,6 +44,7 @@ async function query(sqlText, params = []) {
 }
 
 const tag = randomUUID();
+const hashFor = label => createHash("sha256").update(`${tag}:${label}`).digest("hex");
 const verifyEmail = `verify-${tag}@example.invalid`;
 const quotaEmail = `quota-${tag}@example.invalid`;
 const quotaSender = `quota-${tag}@example.invalid`;
@@ -85,9 +103,11 @@ try {
   );
   assert.equal(statusAfterReimport, "unsubscribed");
 
-  const hash1 = "a".repeat(64);
-  const hash2 = "b".repeat(64);
-  const hash3 = "c".repeat(64);
+  const hash1 = hashFor("resub-1");
+  const hash2 = hashFor("resub-2");
+  const hash3 = hashFor("resub-3");
+  const hash4 = hashFor("resub-4");
+  const hash5 = hashFor("resub-5");
 
   const [{ result: req1 }] = await query(
     "select outreach_request_resubscribe($1,$2,$3,$4) as result",
@@ -168,7 +188,7 @@ try {
   );
   await query(
     "select outreach_request_resubscribe($1,$2,$3,$4)",
-    [verifyEmail, `${tag}-fresh`, `${tag}-fresh-ip`, "d".repeat(64)],
+    [verifyEmail, `${tag}-fresh`, `${tag}-fresh-ip`, hash4],
   );
   const [{ count: tokenCountAfter }] = await query(
     "select count(*)::integer as count from outreach_preference_tokens where contact_id=$1::uuid",
@@ -178,7 +198,7 @@ try {
 
   const [{ result: unknownReq }] = await query(
     "select outreach_request_resubscribe($1,$2,$3,$4) as result",
-    [`unknown-${tag}@example.invalid`, `${tag}-unknown`, `${tag}-unknown-ip`, "e".repeat(64)],
+    [`unknown-${tag}@example.invalid`, `${tag}-unknown`, `${tag}-unknown-ip`, hash5],
   );
   assert.equal(unknownReq.status, "accepted");
   assert.equal("email" in unknownReq, false);
@@ -186,26 +206,34 @@ try {
   for (let i = 1; i <= 5; i += 1) {
     const [{ result: r }] = await query(
       "select outreach_request_resubscribe($1,$2,$3,$4) as result",
-      [`unknown-${tag}@example.invalid`, `${tag}-limit-${i}`, `${tag}-limit-ip`, "e".repeat(64)],
+      [`unknown-${tag}@example.invalid`, `${tag}-limit-${i}`, `${tag}-limit-ip`, hashFor(`limit-${i}`)],
     );
     assert.equal(r.status, "accepted");
   }
   const [{ result: rateLimited }] = await query(
     "select outreach_request_resubscribe($1,$2,$3,$4) as result",
-    [`unknown-${tag}@example.invalid`, `${tag}-limit-6`, `${tag}-limit-ip`, "e".repeat(64)],
+    [`unknown-${tag}@example.invalid`, `${tag}-limit-6`, `${tag}-limit-ip`, hashFor("limit-6")],
   );
   assert.equal(rateLimited.status, "rate_limited");
-  console.log("Supabase outreach preference assertions passed.");
+  console.log("Isolated Supabase outreach preference assertions passed.");
 
   // Concurrent calls need committed shared fixtures; use an unreachable address and a separate sender.
   const [{ id: quotaContactId }] = await query(
     "select outreach_import_contact($1,$2) as id",
     [quotaEmail, "database_concurrency_test"],
   );
-  const prepared = await query(
-    "insert into outreach_messages(contact_id,purpose,sender,draft_id) select $1::uuid,'cold_marketing',$2,'fixture_'||n from generate_series(1,55) n returning id",
-    [quotaContactId, quotaSender],
-  );
+  const fixtureRows = Array.from({ length: 55 }, (_, i) => ({
+    contact_id: quotaContactId,
+    purpose: "cold_marketing",
+    sender: quotaSender,
+    draft_id: `fixture_${tag}_${i + 1}`,
+  }));
+  const { data: prepared, error: insertError } = await client
+    .from("outreach_messages")
+    .insert(fixtureRows)
+    .select("id");
+  if (insertError || !prepared?.length) throw insertError || new Error("fixture_insert_failed");
+
   const [{ preference_version: version }] = await query(
     "select preference_version from outreach_contacts where id=$1::uuid",
     [quotaContactId],
@@ -214,7 +242,7 @@ try {
     prepared.map(message =>
       query(
         "select outreach_claim_send($1::uuid,$2,$3,$4::jsonb,timezone('Asia/Shanghai',now())::date) as result",
-        [message.id, "f".repeat(64), version, "[]"],
+        [message.id, hashFor("fingerprint"), version, "[]"],
       ),
     ),
   );
@@ -222,36 +250,32 @@ try {
   assert.equal(claims.filter(rows => rows[0].result.status === "daily_limit").length, 5);
   const [duplicate] = await query(
     "select outreach_claim_send($1::uuid,$2,$3,$4::jsonb,timezone('Asia/Shanghai',now())::date) as result",
-    [prepared[0].id, "f".repeat(64), version, "[]"],
+    [prepared[0].id, hashFor("fingerprint"), version, "[]"],
   );
   assert.notEqual(duplicate.result.status, "claimed");
-  console.log("55 concurrent claims via Supabase RPC: exactly 50 reserved; duplicate claim refused.");
+  console.log("55 concurrent claims via isolated Supabase RPC: exactly 50 reserved; duplicate claim refused.");
 } catch (error) {
-  console.error("Supabase database verification failed", {
+  console.error("Isolated Supabase database verification failed", {
     name: error?.name || "Error",
     code: error?.code,
     message: String(error?.message || error).replace(/https?:\/\/[^\s]+/g, "[redacted]"),
   });
   process.exitCode = 1;
 } finally {
-  // Remove synthetic @example.invalid verification rows and rate-limit events.
+  // Remove synthetic @example.invalid verification rows using direct PostgREST service_role deletes
+  // (outreach_execute intentionally forbids DELETE statements).
   try {
-    await query("delete from outreach_events where rate_key like $1", [`${tag}%`]);
-    await query(
-      "delete from outreach_events where contact_id in (select id from outreach_contacts where email in ($1,$2))",
-      [verifyEmail, quotaEmail],
-    );
-    await query(
-      "delete from outreach_preference_tokens where contact_id in (select id from outreach_contacts where email in ($1,$2))",
-      [verifyEmail, quotaEmail],
-    );
-    await query(
-      "delete from outreach_messages where contact_id in (select id from outreach_contacts where email in ($1,$2))",
-      [verifyEmail, quotaEmail],
-    );
-    await query(
-      "delete from outreach_contacts where email in ($1,$2)",
-      [verifyEmail, quotaEmail],
-    );
-  } catch { /* Best-effort fixture cleanup. */ }
+    await client.from("outreach_events").delete().like("rate_key", `${tag}%`);
+    const { data: contacts } = await client
+      .from("outreach_contacts")
+      .select("id")
+      .in("email", [verifyEmail, quotaEmail]);
+    const ids = (contacts || []).map(row => row.id);
+    if (ids.length) {
+      await client.from("outreach_events").delete().in("contact_id", ids);
+      await client.from("outreach_preference_tokens").delete().in("contact_id", ids);
+      await client.from("outreach_messages").delete().in("contact_id", ids);
+      await client.from("outreach_contacts").delete().in("id", ids);
+    }
+  } catch { /* Best-effort fixture cleanup on the isolated test database. */ }
 }

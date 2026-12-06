@@ -7,9 +7,23 @@ for (const path of [".env.local", ".env.outreach.local"]) {
 }
 if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") throw new Error("isolated_database_required");
 
-const url = process.env.SUPABASE_URL?.trim();
-const key = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-if (!url || !key) throw new Error("supabase_credentials_required");
+const PRODUCTION_PROJECT_HOST = "tjbeeackrjpojejxhnzq.supabase.co";
+const url = process.env.OUTREACH_TEST_SUPABASE_URL?.trim();
+const key =
+  process.env.OUTREACH_TEST_SUPABASE_SECRET_KEY?.trim() ||
+  process.env.OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY?.trim();
+if (!url || !key) {
+  throw new Error(
+    "Configure isolated test credentials OUTREACH_TEST_SUPABASE_URL and OUTREACH_TEST_SUPABASE_SECRET_KEY (or OUTREACH_TEST_SUPABASE_SERVICE_ROLE_KEY). Never reuse production SUPABASE_URL.",
+  );
+}
+const parsedUrl = new URL(url);
+if (
+  parsedUrl.hostname === PRODUCTION_PROJECT_HOST ||
+  (process.env.SUPABASE_URL?.trim() && parsedUrl.origin === new URL(process.env.SUPABASE_URL.trim()).origin)
+) {
+  throw new Error("Refusing to run destructive HTTP verification against the production Supabase project.");
+}
 
 const client = createClient(url, key, {
   auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
@@ -75,10 +89,14 @@ try {
   console.log("Live HTTP + isolated Supabase verified: scanner GET, URL-encoded/multipart one-click, idempotence, draft cancellation, read-only preview, explicit confirmation, newer unsubscribe, MCP 401. No email sent.");
 } finally {
   try {
-    await query("delete from outreach_events where rate_key like $1", [`${tag}%`]);
-    await query("delete from outreach_events where contact_id in (select id from outreach_contacts where email=$1)", [email]);
-    await query("delete from outreach_preference_tokens where contact_id in (select id from outreach_contacts where email=$1)", [email]);
-    await query("delete from outreach_messages where contact_id in (select id from outreach_contacts where email=$1)", [email]);
-    await query("delete from outreach_contacts where email=$1", [email]);
-  } catch { /* Best-effort fixture cleanup. */ }
+    await client.from("outreach_events").delete().like("rate_key", `${tag}%`);
+    const { data: contacts } = await client.from("outreach_contacts").select("id").eq("email", email);
+    const ids = (contacts || []).map(row => row.id);
+    if (ids.length) {
+      await client.from("outreach_events").delete().in("contact_id", ids);
+      await client.from("outreach_preference_tokens").delete().in("contact_id", ids);
+      await client.from("outreach_messages").delete().in("contact_id", ids);
+      await client.from("outreach_contacts").delete().in("id", ids);
+    }
+  } catch { /* Best-effort fixture cleanup on the isolated test database. */ }
 }
