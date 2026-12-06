@@ -189,7 +189,7 @@ export default function PrivacyPolicyPage({
                 </p>
                 <p>
                   {t(
-                    "We use Google Workspace Gmail for business correspondence and Neon to store outreach records and email preferences. Supabase also authenticates our private operator tools. Resend delivers confirmation emails that you request when updating your email preferences.",
+                    "We use Google Workspace Gmail for business correspondence and Supabase to store outreach records, email preferences, and authentication for our private operator tools. Resend delivers confirmation emails that you request when updating your email preferences.",
                   )}
                 </p>
 

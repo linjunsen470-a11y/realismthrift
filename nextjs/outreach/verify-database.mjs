@@ -1,80 +1,257 @@
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
-import { neon } from "@neondatabase/serverless";
+import { createClient } from "@supabase/supabase-js";
+
 for (const path of [".env.local", ".env.outreach.local"]) {
   try { process.loadEnvFile(path); } catch (error) { if (error.code !== "ENOENT") throw error; }
 }
-const connection = process.env.OUTREACH_DATABASE_URL_UNPOOLED;
-if (!connection) throw new Error("Configure a dedicated Neon test branch first.");
-if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") throw new Error("Set OUTREACH_DATABASE_TEST_ALLOWED=true only for an isolated test branch.");
-const database = neon(connection);
+
+const url = process.env.SUPABASE_URL?.trim();
+const key = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+if (!url || !key) throw new Error("Configure SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) for an isolated Supabase test database first.");
+if (process.env.OUTREACH_DATABASE_TEST_ALLOWED !== "true") throw new Error("Set OUTREACH_DATABASE_TEST_ALLOWED=true only for an isolated test database.");
+
+const client = createClient(url, key, {
+  auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
+});
+
+async function query(sqlText, params = []) {
+  const { data, error } = await client.rpc("outreach_execute", {
+    p_query: sqlText,
+    p_params: params,
+  });
+  if (error || !Array.isArray(data)) {
+    throw error || new Error("outreach_execute_failed");
+  }
+  return data;
+}
+
 const tag = randomUUID();
-const assertions = `DO $$
-DECLARE c uuid; d uuid; token text; v integer; state jsonb; hash1 text:=repeat('a',64); hash2 text:=repeat('b',64); hash3 text:=repeat('c',64); cnt integer;
-BEGIN
-  c:=outreach_import_contact('verify-${tag}@example.invalid','database_test');
-  IF (SELECT marketing_status FROM outreach_contacts WHERE id=c)<>'held' THEN RAISE EXCEPTION 'import_must_be_held'; END IF;
-  state:=outreach_prepare_message(c); d:=(state->>'outreach_id')::uuid;
-  PERFORM outreach_attach_draft(d,'fixture_draft');
-  SELECT unsubscribe_token INTO token FROM outreach_contacts WHERE id=c;
-  IF NOT outreach_unsubscribe(token,'test') THEN RAISE EXCEPTION 'unsubscribe_failed'; END IF;
-  IF (SELECT status FROM outreach_messages WHERE id=d)<>'cancelled' THEN RAISE EXCEPTION 'old_draft_not_cancelled'; END IF;
-  SELECT preference_version INTO v FROM outreach_contacts WHERE id=c;
-  PERFORM outreach_unsubscribe(token,'test');
-  IF (SELECT preference_version FROM outreach_contacts WHERE id=c)<>v THEN RAISE EXCEPTION 'unsubscribe_not_idempotent'; END IF;
-  PERFORM outreach_import_contact('verify-${tag}@example.invalid','second_import');
-  IF (SELECT marketing_status FROM outreach_contacts WHERE id=c)<>'unsubscribed' THEN RAISE EXCEPTION 'import_overrode_unsubscribe'; END IF;
-  state:=outreach_request_resubscribe('verify-${tag}@example.invalid','${tag}-email','${tag}-ip',hash1);
-  IF state->>'email' IS NULL THEN RAISE EXCEPTION 'confirmation_not_requested'; END IF;
-  IF outreach_preview_confirmation(hash1)->>'status'<>'ready' THEN RAISE EXCEPTION 'preview_failed'; END IF;
-  IF (SELECT marketing_status FROM outreach_contacts WHERE id=c)<>'unsubscribed' THEN RAISE EXCEPTION 'preview_resubscribed'; END IF;
-  IF outreach_confirm_resubscribe(hash1)->>'status'<>'confirmed' THEN RAISE EXCEPTION 'confirm_failed'; END IF;
-  IF outreach_confirm_resubscribe(hash1)->>'status'<>'already_confirmed' THEN RAISE EXCEPTION 'confirm_not_idempotent'; END IF;
-  IF (SELECT status FROM outreach_messages WHERE id=d)<>'cancelled' THEN RAISE EXCEPTION 'confirmation_revived_draft'; END IF;
-  state:=outreach_request_resubscribe('verify-${tag}@example.invalid','${tag}-email','${tag}-ip',hash2);
-  IF state ? 'email' THEN RAISE EXCEPTION 'email_cooldown_failed'; END IF;
-  UPDATE outreach_events SET created_at=now()-interval '2 hours' WHERE kind='request_email' AND rate_key='${tag}-email';
-  PERFORM outreach_request_resubscribe('verify-${tag}@example.invalid','${tag}-email','${tag}-ip',hash2);
-  PERFORM outreach_unsubscribe(token,'test');
-  IF outreach_confirm_resubscribe(hash2)->>'status'<>'changed' THEN RAISE EXCEPTION 'new_unsubscribe_was_overridden'; END IF;
-  UPDATE outreach_events SET created_at=now()-interval '2 hours' WHERE kind='request_email' AND rate_key='${tag}-email';
-  PERFORM outreach_request_resubscribe('verify-${tag}@example.invalid','${tag}-email','${tag}-ip',hash3);
-  PERFORM outreach_record_inbound(c,'test-${tag}-complaint','complaint');
-  IF outreach_confirm_resubscribe(hash3)->>'status'<>'unavailable' THEN RAISE EXCEPTION 'confirmation_cleared_block'; END IF;
-  SELECT count(*) INTO cnt FROM outreach_preference_tokens WHERE contact_id=c;
-  PERFORM outreach_request_resubscribe('verify-${tag}@example.invalid','${tag}-fresh','${tag}-fresh-ip',repeat('d',64));
-  IF (SELECT count(*) FROM outreach_preference_tokens WHERE contact_id=c)<>cnt THEN RAISE EXCEPTION 'blocked_contact_issued_token'; END IF;
-  state:=outreach_request_resubscribe('unknown-${tag}@example.invalid','${tag}-unknown','${tag}-unknown-ip',repeat('e',64));
-  IF state->>'status'<>'accepted' OR state ? 'email' THEN RAISE EXCEPTION 'unknown_contact_not_generic'; END IF;
-  FOR cnt IN 1..5 LOOP
-    state:=outreach_request_resubscribe('unknown-${tag}@example.invalid','${tag}-limit-'||cnt,'${tag}-limit-ip',repeat('e',64));
-    IF state->>'status'<>'accepted' THEN RAISE EXCEPTION 'early_ip_limit'; END IF;
-  END LOOP;
-  state:=outreach_request_resubscribe('unknown-${tag}@example.invalid','${tag}-limit-6','${tag}-limit-ip',repeat('e',64));
-  IF state->>'status'<>'rate_limited' THEN RAISE EXCEPTION 'ip_limit_failed'; END IF;
-END $$`;
+const verifyEmail = `verify-${tag}@example.invalid`;
+const quotaEmail = `quota-${tag}@example.invalid`;
+const quotaSender = `quota-${tag}@example.invalid`;
+
 try {
-  // The explicit final ROLLBACK discards every fixture in these preference assertions.
-  await database.transaction([database.query(assertions), database.query("ROLLBACK")]);
-  const remaining = await database`select count(*)::integer as count from outreach_contacts where email=${`verify-${tag}@example.invalid`}`;
-  assert.equal(remaining[0].count, 0);
-  console.log("Database preference assertions passed; fixtures rolled back.");
+  const [{ id: contactId }] = await query(
+    "select outreach_import_contact($1,$2,$3,$4) as id",
+    [verifyEmail, "database_test", "$1 Verify Wholesale", "US"],
+  );
+  const [importedContact] = await query(
+    "select marketing_status,unsubscribe_token,preference_version,company from outreach_contacts where id=$1::uuid",
+    [contactId],
+  );
+  assert.equal(importedContact.marketing_status, "held");
+  assert.equal(importedContact.company, "$1 Verify Wholesale");
+
+  const [{ result: preparedMsg }] = await query(
+    "select outreach_prepare_message($1::uuid) as result",
+    [contactId],
+  );
+  const draftMsgId = preparedMsg.outreach_id;
+  const [{ ok: attached }] = await query(
+    "select outreach_attach_draft($1::uuid,$2) as ok",
+    [draftMsgId, `fixture_${tag}`],
+  );
+  assert.equal(attached, true);
+
+  const token = importedContact.unsubscribe_token;
+  const [{ ok: unsubscribed }] = await query(
+    "select outreach_unsubscribe($1,$2) as ok",
+    [token, "test"],
+  );
+  assert.equal(unsubscribed, true);
+
+  const [{ status: cancelledStatus }] = await query(
+    "select status from outreach_messages where id=$1::uuid",
+    [draftMsgId],
+  );
+  assert.equal(cancelledStatus, "cancelled");
+
+  const [{ preference_version: versionAfterUnsub }] = await query(
+    "select preference_version from outreach_contacts where id=$1::uuid",
+    [contactId],
+  );
+  await query("select outreach_unsubscribe($1,$2)", [token, "test"]);
+  const [{ preference_version: versionAfterRepeat }] = await query(
+    "select preference_version from outreach_contacts where id=$1::uuid",
+    [contactId],
+  );
+  assert.equal(versionAfterRepeat, versionAfterUnsub);
+
+  await query("select outreach_import_contact($1,$2)", [verifyEmail, "second_import"]);
+  const [{ marketing_status: statusAfterReimport }] = await query(
+    "select marketing_status from outreach_contacts where id=$1::uuid",
+    [contactId],
+  );
+  assert.equal(statusAfterReimport, "unsubscribed");
+
+  const hash1 = "a".repeat(64);
+  const hash2 = "b".repeat(64);
+  const hash3 = "c".repeat(64);
+
+  const [{ result: req1 }] = await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4) as result",
+    [verifyEmail, `${tag}-email`, `${tag}-ip`, hash1],
+  );
+  assert.equal(req1.email, verifyEmail);
+
+  const [{ result: preview1 }] = await query(
+    "select outreach_preview_confirmation($1) as result",
+    [hash1],
+  );
+  assert.equal(preview1.status, "ready");
+  const [{ marketing_status: statusAfterPreview }] = await query(
+    "select marketing_status from outreach_contacts where id=$1::uuid",
+    [contactId],
+  );
+  assert.equal(statusAfterPreview, "unsubscribed");
+
+  const [{ result: confirm1 }] = await query(
+    "select outreach_confirm_resubscribe($1) as result",
+    [hash1],
+  );
+  assert.equal(confirm1.status, "confirmed");
+  const [{ result: confirm1Again }] = await query(
+    "select outreach_confirm_resubscribe($1) as result",
+    [hash1],
+  );
+  assert.equal(confirm1Again.status, "already_confirmed");
+
+  const [{ status: oldDraftStillCancelled }] = await query(
+    "select status from outreach_messages where id=$1::uuid",
+    [draftMsgId],
+  );
+  assert.equal(oldDraftStillCancelled, "cancelled");
+
+  const [{ result: reqCooldown }] = await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4) as result",
+    [verifyEmail, `${tag}-email`, `${tag}-ip`, hash2],
+  );
+  assert.equal("email" in reqCooldown, false);
+
+  await query(
+    "update outreach_events set created_at=now()-interval '2 hours' where kind='request_email' and rate_key=$1",
+    [`${tag}-email`],
+  );
+  await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4)",
+    [verifyEmail, `${tag}-email`, `${tag}-ip`, hash2],
+  );
+  await query("select outreach_unsubscribe($1,$2)", [token, "test"]);
+  const [{ result: confirmChanged }] = await query(
+    "select outreach_confirm_resubscribe($1) as result",
+    [hash2],
+  );
+  assert.equal(confirmChanged.status, "changed");
+
+  await query(
+    "update outreach_events set created_at=now()-interval '2 hours' where kind='request_email' and rate_key=$1",
+    [`${tag}-email`],
+  );
+  await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4)",
+    [verifyEmail, `${tag}-email`, `${tag}-ip`, hash3],
+  );
+  await query(
+    "select outreach_record_inbound($1::uuid,$2,$3,$4::jsonb)",
+    [contactId, `test-${tag}-complaint`, "complaint", JSON.stringify({ note: "returning $5 complaint" })],
+  );
+  const [{ result: confirmBlocked }] = await query(
+    "select outreach_confirm_resubscribe($1) as result",
+    [hash3],
+  );
+  assert.equal(confirmBlocked.status, "unavailable");
+
+  const [{ count: tokenCountBefore }] = await query(
+    "select count(*)::integer as count from outreach_preference_tokens where contact_id=$1::uuid",
+    [contactId],
+  );
+  await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4)",
+    [verifyEmail, `${tag}-fresh`, `${tag}-fresh-ip`, "d".repeat(64)],
+  );
+  const [{ count: tokenCountAfter }] = await query(
+    "select count(*)::integer as count from outreach_preference_tokens where contact_id=$1::uuid",
+    [contactId],
+  );
+  assert.equal(tokenCountAfter, tokenCountBefore);
+
+  const [{ result: unknownReq }] = await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4) as result",
+    [`unknown-${tag}@example.invalid`, `${tag}-unknown`, `${tag}-unknown-ip`, "e".repeat(64)],
+  );
+  assert.equal(unknownReq.status, "accepted");
+  assert.equal("email" in unknownReq, false);
+
+  for (let i = 1; i <= 5; i += 1) {
+    const [{ result: r }] = await query(
+      "select outreach_request_resubscribe($1,$2,$3,$4) as result",
+      [`unknown-${tag}@example.invalid`, `${tag}-limit-${i}`, `${tag}-limit-ip`, "e".repeat(64)],
+    );
+    assert.equal(r.status, "accepted");
+  }
+  const [{ result: rateLimited }] = await query(
+    "select outreach_request_resubscribe($1,$2,$3,$4) as result",
+    [`unknown-${tag}@example.invalid`, `${tag}-limit-6`, `${tag}-limit-ip`, "e".repeat(64)],
+  );
+  assert.equal(rateLimited.status, "rate_limited");
+  console.log("Supabase outreach preference assertions passed.");
 
   // Concurrent calls need committed shared fixtures; use an unreachable address and a separate sender.
-  const recipient = `quota-${tag}@example.invalid`;
-  const sender = `quota-${tag}@example.invalid`;
-  const imported = await database`select outreach_import_contact(${recipient},'database_concurrency_test') as id`;
-  const contact = imported[0].id;
-  // Unreviewed imports can occupy quota; no review note is required.
-  const prepared = await database`insert into outreach_messages(contact_id,purpose,sender,draft_id) select ${contact}::uuid,'cold_marketing',${sender},'fixture_'||n from generate_series(1,55) n returning id`;
-  const version = (await database`select preference_version from outreach_contacts where id=${contact}::uuid`)[0].preference_version;
-  const claims = await Promise.all(prepared.map(message => database`select outreach_claim_send(${message.id}::uuid,${"f".repeat(64)},${version},${"[]"}::jsonb,timezone('Asia/Shanghai',now())::date) as result`));
+  const [{ id: quotaContactId }] = await query(
+    "select outreach_import_contact($1,$2) as id",
+    [quotaEmail, "database_concurrency_test"],
+  );
+  const prepared = await query(
+    "insert into outreach_messages(contact_id,purpose,sender,draft_id) select $1::uuid,'cold_marketing',$2,'fixture_'||n from generate_series(1,55) n returning id",
+    [quotaContactId, quotaSender],
+  );
+  const [{ preference_version: version }] = await query(
+    "select preference_version from outreach_contacts where id=$1::uuid",
+    [quotaContactId],
+  );
+  const claims = await Promise.all(
+    prepared.map(message =>
+      query(
+        "select outreach_claim_send($1::uuid,$2,$3,$4::jsonb,timezone('Asia/Shanghai',now())::date) as result",
+        [message.id, "f".repeat(64), version, "[]"],
+      ),
+    ),
+  );
   assert.equal(claims.filter(rows => rows[0].result.status === "claimed").length, 50);
   assert.equal(claims.filter(rows => rows[0].result.status === "daily_limit").length, 5);
-  const duplicate = await database`select outreach_claim_send(${prepared[0].id}::uuid,${"f".repeat(64)},${version},${"[]"}::jsonb,timezone('Asia/Shanghai',now())::date) as result`;
-  assert.notEqual(duplicate[0].result.status, "claimed");
-  console.log("55 concurrent claims: exactly 50 reserved; duplicate claim refused. Concurrency fixtures remain only in the test branch under example.invalid.");
+  const [duplicate] = await query(
+    "select outreach_claim_send($1::uuid,$2,$3,$4::jsonb,timezone('Asia/Shanghai',now())::date) as result",
+    [prepared[0].id, "f".repeat(64), version, "[]"],
+  );
+  assert.notEqual(duplicate.result.status, "claimed");
+  console.log("55 concurrent claims via Supabase RPC: exactly 50 reserved; duplicate claim refused.");
 } catch (error) {
-  console.error("Database verification failed", { name: error.name, code: error.code, message: String(error.message).replace(/postgres(?:ql)?:\/\/[^\s]+/g, "[redacted]") });
+  console.error("Supabase database verification failed", {
+    name: error?.name || "Error",
+    code: error?.code,
+    message: String(error?.message || error).replace(/https?:\/\/[^\s]+/g, "[redacted]"),
+  });
   process.exitCode = 1;
+} finally {
+  // Remove synthetic @example.invalid verification rows and rate-limit events.
+  try {
+    await query("delete from outreach_events where rate_key like $1", [`${tag}%`]);
+    await query(
+      "delete from outreach_events where contact_id in (select id from outreach_contacts where email in ($1,$2))",
+      [verifyEmail, quotaEmail],
+    );
+    await query(
+      "delete from outreach_preference_tokens where contact_id in (select id from outreach_contacts where email in ($1,$2))",
+      [verifyEmail, quotaEmail],
+    );
+    await query(
+      "delete from outreach_messages where contact_id in (select id from outreach_contacts where email in ($1,$2))",
+      [verifyEmail, quotaEmail],
+    );
+    await query(
+      "delete from outreach_contacts where email in ($1,$2)",
+      [verifyEmail, quotaEmail],
+    );
+  } catch { /* Best-effort fixture cleanup. */ }
 }

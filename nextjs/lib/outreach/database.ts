@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { createSupabaseAuthRetryFetch } from "../inquiries/supabase-fetch";
 import { OutreachError, requiredSetting } from "./config";
 
 type QueryResult<T> = { rows: T[] };
@@ -10,24 +11,42 @@ type OutreachDatabase = {
 };
 
 let client: SupabaseClient | undefined;
+let clientConfigKey: string | undefined;
 const dialect = new PgDialect();
 
 function supabaseClient() {
   // Lazy initialization keeps the site build independent of outreach credentials.
-  return client ??= createClient(
-    requiredSetting("SUPABASE_URL"),
-    requiredSetting("SUPABASE_SERVICE_ROLE_KEY"),
-    {
-      auth: {
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        persistSession: false,
-      },
+  const url = requiredSetting("SUPABASE_URL");
+  const secretKey = process.env.SUPABASE_SECRET_KEY?.trim() || "";
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  const apiKey = secretKey || serviceRoleKey;
+  if (!apiKey) throw new OutreachError("service_unavailable");
+
+  const configKey = `${url}\0${apiKey}\0${secretKey ? serviceRoleKey : ""}`;
+  if (client && clientConfigKey === configKey) return client;
+
+  client = createClient(url, apiKey, {
+    global: {
+      fetch: createSupabaseAuthRetryFetch(
+        (...args) => globalThis.fetch(...args),
+        undefined,
+        secretKey && serviceRoleKey
+          ? { origin: new URL(url).origin, secretKey, serviceRoleKey }
+          : undefined,
+      ),
     },
-  );
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
+  clientConfigKey = configKey;
+  return client;
 }
 
 function serializeParameter(value: unknown): unknown {
+  if (value === undefined) return null;
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "bigint") return value.toString();
   if (typeof value === "object" && value !== null) return JSON.stringify(value);

@@ -8,5 +8,5 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./lib/outreach/schema.ts",
   out: "./outreach/migrations",
-  dbCredentials: { url: process.env.OUTREACH_DATABASE_URL_UNPOOLED || "" },
+  dbCredentials: { url: process.env.POSTGRES_URL_NON_POOLING || "" },
 });
