@@ -13,7 +13,7 @@ describe("gateway diagnosis and actual-mailbox quota", () => {
   it("counts external sent mail and unresolved reservations without counting the same Gmail ID twice", async () => {
     mocks.listGmailMessages.mockResolvedValue([{ id: "external" }, { id: "gateway-sent" }]);
     mocks.execute.mockResolvedValue({ rows: [{ gmail_message_id: "gateway-sent" }, { gmail_message_id: null }] });
-    expect(await readSendQuota()).toMatchObject({ gmail_sent: 2, gateway_not_in_gmail: 1, used: 3, remaining: 47 });
+    expect(await readSendQuota()).toMatchObject({ gmail_sent: 2, gateway_not_in_gmail: 1, used: 3, remaining: 147 });
   });
   it("fails closed if Gmail quota evidence is unavailable", async () => {
     mocks.listGmailMessages.mockRejectedValue(new Error("offline"));

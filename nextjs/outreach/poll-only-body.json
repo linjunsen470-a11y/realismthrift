@@ -1,0 +1,1 @@
+{"overrides":{"containerOverrides":[{"env":[{"name":"REOON_POLL_ONLY","value":"true"}]}]}}
