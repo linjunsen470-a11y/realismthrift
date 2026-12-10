@@ -4,6 +4,7 @@ import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
   createInquiry: vi.fn(),
+  saveInquiryClickIds: vi.fn(),
   processPendingEmailJobs: vi.fn(),
   sendMetaCapiLead: vi.fn(),
   after: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@/lib/inquiries/repository", () => ({
   createInquiry: mocks.createInquiry,
+  saveInquiryClickIds: mocks.saveInquiryClickIds,
   InquiryStorageError: class InquiryStorageError extends Error {
     operation = "insert";
   },
@@ -85,10 +87,13 @@ function inquiryRequest(body: unknown, ip = nextIp()) {
 
 describe("POST /api/send Meta Lead", () => {
   beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "true");
     vi.spyOn(console, "info").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.createInquiry.mockReset();
     mocks.createInquiry.mockResolvedValue({ id: "inquiry-db-id-should-not-leak", created: true });
+    mocks.saveInquiryClickIds.mockReset().mockResolvedValue(true);
     mocks.processPendingEmailJobs.mockReset();
     mocks.processPendingEmailJobs.mockResolvedValue(undefined);
     mocks.sendMetaCapiLead.mockReset();
@@ -303,19 +308,92 @@ describe("POST /api/send Meta Lead", () => {
     expect(mocks.sendMetaCapiLead.mock.calls[0][0]).toMatchObject({ fbp: "fb.1.1700000000000.123456" });
   });
 
-  it("uses the request-only click fallback without persisting or returning it", async () => {
+  it("persists validated ad click IDs on new inquiries without exposing them in responses or CAPI logs", async () => {
     const metaFbc = "fb.1.1700000000000.RealCapturedClick";
-    const response = await POST(inquiryRequest({ ...inquiryBody, metaFbc }));
+    const request = inquiryRequest({ ...inquiryBody, metaFbc, gclid: "Google_Click-1", wbraid: "Wbraid_1" });
+    request.headers.set("Cookie", "_gcl_gb=GCL.1700000000.Stale_Gbraid_Cookie");
+    const response = await POST(request);
     expect(mocks.sendMetaCapiLead.mock.calls[0][0]).toMatchObject({ fbc: metaFbc });
     expect(mocks.createInquiry.mock.calls[0][0]).not.toHaveProperty("metaFbc");
-    expect(JSON.stringify(await response.json())).not.toContain(metaFbc);
+    expect(mocks.createInquiry.mock.calls[0][0]).not.toHaveProperty("gclid");
+    // Body carries a current Google click group, so stale _gcl_gb cookie must NOT be merged in.
+    expect(mocks.saveInquiryClickIds).toHaveBeenCalledExactlyOnceWith("inquiry-db-id-should-not-leak", {
+      gclid: "Google_Click-1",
+      wbraid: "Wbraid_1",
+      fbclid: "RealCapturedClick",
+      fbc: metaFbc,
+    });
+    const responseText = JSON.stringify(await response.json());
+    expect(responseText).not.toContain(metaFbc);
+    expect(responseText).not.toContain("Google_Click-1");
     expect(JSON.stringify(mocks.startMetaCapiLog.mock.calls)).not.toContain(metaFbc);
     expect(JSON.stringify(mocks.finishMetaCapiLog.mock.calls)).not.toContain(metaFbc);
   });
 
+  it("does not recover Google click IDs from body or stale _gcl cookies when declined or in default-denied regions", async () => {
+    // Visitor explicitly declined Google measurement, but browser still sends an old _gcl_aw cookie.
+    const declinedRequest = inquiryRequest({ ...inquiryBody, googleMeasurementChoice: "denied" });
+    declinedRequest.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Stale_Declined_Gclid");
+    expect((await POST(declinedRequest)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+
+    // EEA/UK/CH visitor with no explicit choice yet (default denied) must not persist Google click IDs.
+    const eeaUnconsented = inquiryRequest({ ...inquiryBody, gclid: "EEA_Unconsented_Gclid", googleMeasurementChoice: null });
+    eeaUnconsented.headers.set("x-vercel-ip-country", "FR");
+    eeaUnconsented.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Stale_EEA_Gclid");
+    expect((await POST(eeaUnconsented)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+
+    // EEA visitor who explicitly granted Google measurement DOES persist Google click IDs.
+    const eeaGranted = inquiryRequest({ ...inquiryBody, gclid: "EEA_Granted_Gclid", googleMeasurementChoice: "granted" });
+    eeaGranted.headers.set("x-vercel-ip-country", "FR");
+    expect((await POST(eeaGranted)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).toHaveBeenCalledExactlyOnceWith("inquiry-db-id-should-not-leak", {
+      gclid: "EEA_Granted_Gclid",
+    });
+  });
+
+  it("saves the inquiry without collecting body or cookie click IDs when measurement is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "false");
+    mocks.sendMetaCapiLead.mockResolvedValue({ status: "skipped", reason: "disabled" });
+    const request = inquiryRequest({
+      ...inquiryBody,
+      googleMeasurementChoice: "granted",
+      gclid: "Body_Google_Click",
+      fbclid: "Body_Meta_Click",
+      metaFbc: "fb.1.1700000000000.Body_Meta_Click",
+    });
+    request.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Cookie_Google_Click; _fbc=fb.1.1700000000000.Cookie_Meta_Click; _fbp=fb.1.1700000000000.123456");
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    expect(mocks.createInquiry).toHaveBeenCalledTimes(1);
+    expect(mocks.after).toHaveBeenCalledTimes(1);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+    const capiInput = mocks.sendMetaCapiLead.mock.calls[0][0];
+    expect(capiInput).not.toHaveProperty("fbc");
+    expect(capiInput).not.toHaveProperty("fbp");
+  });
+
+  it("skips click ID persistence when absent or on duplicate submissions, and isolates storage errors", async () => {
+    expect((await POST(inquiryRequest(inquiryBody))).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+
+    mocks.saveInquiryClickIds.mockRejectedValueOnce(new Error("gclid_secret_failure"));
+    expect((await POST(inquiryRequest({ ...inquiryBody, gclid: "Google_Click-2" }))).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("gclid_secret_failure");
+
+    mocks.createInquiry.mockResolvedValueOnce({ id: "inquiry-db-id-should-not-leak", created: false });
+    expect((await POST(inquiryRequest({ ...inquiryBody, gclid: "Google_Click-3" }))).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).toHaveBeenCalledTimes(1);
+  });
+
   it("still accepts the inquiry when optional click metadata is malformed", async () => {
-    expect((await POST(inquiryRequest({ ...inquiryBody, metaFbc: { bad: true } }))).status).toBe(200);
+    expect((await POST(inquiryRequest({ ...inquiryBody, metaFbc: { bad: true }, gclid: "bad value" }))).status).toBe(200);
     expect(mocks.sendMetaCapiLead.mock.calls[0][0]).not.toHaveProperty("fbc");
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
   });
 
   it("treats an intentional measurement disable as a normal skip", async () => {

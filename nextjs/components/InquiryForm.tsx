@@ -9,8 +9,8 @@ import {
   MessageCircle,
   TriangleAlert,
 } from "lucide-react";
-import { trackEvent, trackMetaLead } from "./Analytics";
-import { captureMetaFbc } from "@/lib/meta-pixel";
+import { trackEvent, trackGoogleAdsLead, trackMetaLead } from "./Analytics";
+import { captureInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { localePath, type Locale } from "@/lib/i18n/routing";
 import { createTranslator, type Messages } from "@/lib/i18n/translate";
 
@@ -84,7 +84,7 @@ export function InquiryForm({
         ...formValues,
         submissionId: submissionAttemptRef.current.id,
         sourcePath: window.location.pathname,
-        metaFbc: captureMetaFbc(),
+        ...captureInquiryAdClickIds(),
       };
 
       const response = await fetch("/api/send", {
@@ -118,6 +118,9 @@ export function InquiryForm({
                 ),
         });
 
+        const eventId =
+          typeof result.event_id === "string" ? result.event_id : undefined;
+
         // Track only non-identifying lead metadata. Never send contact details or free text.
         try {
           trackEvent("generate_lead", {
@@ -130,11 +133,18 @@ export function InquiryForm({
           // Analytics must not turn an accepted inquiry into a displayed error.
         }
         try {
-          const eventId =
-            typeof result.event_id === "string" ? result.event_id : undefined;
           trackMetaLead(formValues.product, eventId);
         } catch {
           // A pixel failure must not turn an accepted inquiry into a displayed error.
+        }
+        try {
+          void trackGoogleAdsLead({
+            eventId,
+            email: formValues.email,
+            whatsapp: formValues.whatsapp,
+          });
+        } catch {
+          // A Google Ads conversion error must not turn an accepted inquiry into a displayed error.
         }
 
         return;

@@ -16,7 +16,7 @@ Vercel Preview submissions return 503 before any inquiry write or delivery is sc
 ## 1. Create and migrate Supabase
 
 1. In the Vercel Marketplace, create a Supabase project in Singapore and connect it to the production Vercel project.
-2. Apply `migrations/202607100001_inquiry_pipeline.sql` first, then `migrations/202610190001_meta_capi_delivery_logs.sql` in the Supabase SQL Editor (or with the Supabase CLI). For an existing inquiry installation, apply only the new migration. Apply the new migration **before deploying the logging code**.
+2. Apply `migrations/202607100001_inquiry_pipeline.sql` first, then `migrations/202610190001_meta_capi_delivery_logs.sql`, and `migrations/202612110001_inquiry_ad_click_ids.sql` in the Supabase SQL Editor (or with the Supabase CLI). For an existing inquiry installation, apply only the new migration. Apply both `202610190001_meta_capi_delivery_logs.sql` and `202612110001_inquiry_ad_click_ids.sql` **before deploying application code** so newly submitted inquiries retain logs and ad click IDs immediately (`202612110001_inquiry_ad_click_ids.sql` adds nullable columns without changing RPC signatures, so inquiries still succeed if code deploys first).
 3. Confirm that RLS is enabled on `inquiries`, `inquiry_email_jobs`, `resend_webhook_events`, and `meta_capi_delivery_logs`, with no client policies. Verify the new table's grants as described below.
 4. Keep `SUPABASE_URL` and `SUPABASE_SECRET_KEY` scoped to Vercel Production. The application does not use the public Supabase keys for inquiry processing.
 

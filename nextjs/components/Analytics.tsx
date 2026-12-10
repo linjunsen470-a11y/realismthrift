@@ -5,13 +5,16 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { captureMetaFbc, isMetaMeasurementEnabled, metaLeadEventOptions, metaLeadParams, metaPixelBaseCode, metaPixelNoscriptSrc, resolveFacebookPixelId } from "@/lib/meta-pixel";
 import { isUtilityPath } from "./SiteChrome";
+import { captureGoogleClickIds, clearGoogleClickIds } from "@/lib/ad-click-ids";
+import { recordGoogleAdsLeadConversion, resolveGoogleAdsConversionLabel, resolveGoogleAdsId } from "@/lib/google-ads";
 import { campaignParameters, googlePageLocation } from "@/lib/analytics-campaign";
-import { measurementConsent, optInRegions, savedMeasurementChoice, type MeasurementChoice } from "@/lib/google-consent";
+import { measurementConsent, optInRegions, savedMeasurementChoice, saveMeasurementChoice, type MeasurementChoice } from "@/lib/google-consent";
 import { splitLocale } from "@/lib/i18n/routing";
 
 const isAnalyticsEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.NEXT_PUBLIC_META_ENVIRONMENT);
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-854G1RXBJM";
-const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim() || "AW-18518055702";
+const GOOGLE_ADS_ID = resolveGoogleAdsId(process.env.NEXT_PUBLIC_GOOGLE_ADS_ID);
+const GOOGLE_ADS_LEAD_LABEL = resolveGoogleAdsConversionLabel(process.env.NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL);
 const FB_PIXEL_ID = resolveFacebookPixelId(process.env.NEXT_PUBLIC_FB_PIXEL_ID);
 const productPageNames: Readonly<Record<string, string | undefined>> = {
   "/used-brand-clothes": "Used Brand Clothes",
@@ -78,6 +81,10 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
   const lastPagePath = useRef<string | null>(null);
 
   useEffect(() => {
+    captureGoogleClickIds();
+  }, [pathname, searchParams]);
+
+  useEffect(() => {
     if (!initialized || !window.gtag) return;
     const campaign = campaignParameters(searchParams.toString());
     if (Object.keys(campaign).length) window.gtag("set", campaign);
@@ -119,7 +126,7 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
             allow_google_signals: false,
             allow_ad_personalization_signals: false
           });
-          gtag('config', ${JSON.stringify(GOOGLE_ADS_ID)});
+          ${GOOGLE_ADS_ID ? `gtag('config', ${JSON.stringify(GOOGLE_ADS_ID)}${GOOGLE_ADS_LEAD_LABEL ? ", { allow_enhanced_conversions: true }" : ""});` : ""}
         `}
       </Script>
       <Script
@@ -138,9 +145,11 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
                 <button key={value} type="button" aria-pressed={choice === value}
                   className="rounded border border-current px-4 py-2 font-semibold aria-pressed:bg-black aria-pressed:text-white"
                   onClick={() => {
+                    saveMeasurementChoice(value);
                     window.gtag?.("consent", "update", measurementConsent(value));
                     setChoice(value);
-                    try { localStorage.setItem("rt-google-measurement", value); } catch { /* Current page still honors the choice. */ }
+                    if (value === "denied") clearGoogleClickIds();
+                    else captureGoogleClickIds({ consentChoice: "granted" });
                   }}>
                   {value === "granted" ? consentCopy.allow : consentCopy.decline}
                 </button>
@@ -183,6 +192,33 @@ export function trackEvent(eventName: string, params?: Record<string, string>) {
   if (isUtilityPath(window.location.pathname)) return;
   try {
     window.gtag("event", eventName, { ...params, send_to: GA_ID });
+  } catch {
+    // Measurement must never prevent navigation or form interaction.
+  }
+}
+
+/**
+ * Native Google Ads Lead conversion with optional pre-hashed Enhanced Conversions user_data.
+ * Remains inactive unless NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL is configured.
+ */
+export async function trackGoogleAdsLead(input: {
+  eventId?: string;
+  email?: string;
+  whatsapp?: string;
+}) {
+  if (typeof window === "undefined" || !isAnalyticsEnabled || !window.gtag) return;
+  if (isUtilityPath(window.location.pathname)) return;
+  if (!GOOGLE_ADS_ID || !GOOGLE_ADS_LEAD_LABEL) return;
+  try {
+    await recordGoogleAdsLeadConversion({
+      gtag: window.gtag,
+      adsId: GOOGLE_ADS_ID,
+      conversionLabel: GOOGLE_ADS_LEAD_LABEL,
+      eventId: input.eventId,
+      email: input.email,
+      whatsapp: input.whatsapp,
+      allowUserData: savedMeasurementChoice() !== "denied",
+    });
   } catch {
     // Measurement must never prevent navigation or form interaction.
   }

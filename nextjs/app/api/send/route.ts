@@ -3,10 +3,13 @@ import { after, NextResponse } from "next/server";
 import { InquiryConfigurationError } from "@/lib/inquiries/clients";
 import { getInquiryEmailSettings } from "@/lib/inquiries/config";
 import { processPendingEmailJobs } from "@/lib/inquiries/email-jobs";
-import { createInquiry, InquiryStorageError } from "@/lib/inquiries/repository";
+import { createInquiry, InquiryStorageError, saveInquiryClickIds } from "@/lib/inquiries/repository";
 import { validateInquiryPayload } from "@/lib/inquiries/validation";
+import { extractInquiryAdClickIds } from "@/lib/ad-click-ids";
+import { isGoogleMeasurementGranted, parseMeasurementChoice } from "@/lib/google-consent";
 import { hashMetaEmail, hashMetaPhone, metaCapiCookies, sendMetaCapiLead, type MetaCapiLeadResult } from "@/lib/meta-capi";
 import { finishMetaCapiLog, recordMetaCapiSkip, startMetaCapiLog } from "@/lib/meta-capi-log";
+import { isMetaMeasurementEnabled } from "@/lib/meta-pixel";
 
 export const preferredRegion = "sin1";
 
@@ -140,6 +143,18 @@ async function persistMetaCapiLog(write: () => Promise<boolean>) {
   }
 }
 
+async function persistInquiryClickIds(write: () => Promise<boolean>) {
+  try {
+    await write();
+  } catch {
+    // Defense in depth: optional attribution metadata must not affect an accepted inquiry.
+    console.error("Inquiry ad click ID persistence failed", {
+      storageOperation: "save_click_ids",
+      errorName: "UnknownError",
+    });
+  }
+}
+
 function isRateLimited(clientIp: string) {
   const now = Date.now();
   for (const [ip, timestamps] of rateLimitStore) {
@@ -239,7 +254,24 @@ export async function POST(request: Request) {
   if (!created) {
     await persistMetaCapiLog(() => recordMetaCapiSkip(logContext, "duplicate_submission"));
   } else {
-    await persistMetaCapiLog(() => startMetaCapiLog(logContext));
+    const measurementEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.VERCEL_ENV);
+    const cookieHeader = measurementEnabled ? request.headers.get("cookie") : null;
+    const requestRecord = body as Record<string, unknown>;
+    const capiCookies = measurementEnabled ? metaCapiCookies(cookieHeader, requestRecord.metaFbc) : {};
+    const adClickIds = measurementEnabled
+      ? extractInquiryAdClickIds(body, cookieHeader, capiCookies.fbc, {
+        googleConsentGranted: isGoogleMeasurementGranted(
+          parseMeasurementChoice(requestRecord.googleMeasurementChoice),
+          request.headers.get("x-vercel-ip-country"),
+        ),
+      })
+      : {};
+    await Promise.all([
+      persistMetaCapiLog(() => startMetaCapiLog(logContext)),
+      ...(Object.keys(adClickIds).length > 0
+        ? [persistInquiryClickIds(() => saveInquiryClickIds(inquiryId, adClickIds))]
+        : []),
+    ]);
     const capiStarted = performance.now();
     let capiResult: MetaCapiLeadResult | null = null;
     try {
@@ -252,7 +284,7 @@ export async function POST(request: Request) {
         clientIpAddress: clientIp === "unknown" ? undefined : clientIp,
         clientUserAgent: request.headers.get("user-agent") ?? undefined,
         // Read the optional measurement fallback separately; validation/storage ignores it.
-        ...metaCapiCookies(request.headers.get("cookie"), (body as Record<string, unknown>).metaFbc),
+        ...capiCookies,
       });
       reportMetaCapiResult(capiResult);
     } catch {
