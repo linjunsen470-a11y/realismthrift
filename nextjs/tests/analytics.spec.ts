@@ -138,6 +138,7 @@ test("Meta records product views on direct visits and client navigation", async 
   await page.goto("/fr/used-brand-shoes?email=private%40example.invalid");
   const shoes = ["track", "ViewContent", { content_name: "Used Brand Shoes" }];
   const clothes = ["track", "ViewContent", { content_name: "Used Brand Clothes" }];
+  const bags = ["track", "ViewContent", { content_name: "Used Brand Bags" }];
   await expect.poll(() => metaContentViews(page)).toEqual([shoes]);
   await expect.poll(() => metaPageViews(page)).toHaveLength(1);
 
@@ -149,8 +150,15 @@ test("Meta records product views on direct visits and client navigation", async 
   await expect(page).toHaveURL(/\/fr\/used-brand-clothes$/);
   await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes]);
   await expect.poll(() => metaPageViews(page)).toHaveLength(2);
+
+  await page.locator('main a[href="/fr/used-brand-bag"]').first().click();
+  await expect(page).toHaveURL(/\/fr\/used-brand-bag$/);
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes, bags]);
+  await expect.poll(() => metaPageViews(page)).toHaveLength(3);
+
   await page.goBack();
-  await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes, shoes]);
+  await expect(page).toHaveURL(/\/fr\/used-brand-clothes$/);
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes, bags, clothes]);
   expect(await metaLeads(page)).toHaveLength(0);
 });
 
@@ -217,6 +225,8 @@ test("privacy policy discloses the Meta Pixel and does not deny using it", async
   expect(text).toContain("Meta Pixel");
   expect(text).toContain("PageView");
   expect(text).toContain("Lead");
+  expect(text).toContain("product pages");
+  expect(text).toContain("sales WhatsApp, email, or phone links");
   expect(text).toContain("SHA-256 hash");
   expect(text).toContain("international WhatsApp number");
   expect(text).toContain("Google Ads");
