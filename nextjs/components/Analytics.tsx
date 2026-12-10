@@ -13,6 +13,11 @@ const isAnalyticsEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANAL
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-854G1RXBJM";
 const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim() || "AW-18518055702";
 const FB_PIXEL_ID = resolveFacebookPixelId(process.env.NEXT_PUBLIC_FB_PIXEL_ID);
+const productPageNames: Readonly<Record<string, string | undefined>> = {
+  "/used-brand-clothes": "Used Brand Clothes",
+  "/used-brand-shoes": "Used Brand Shoes",
+  "/used-brand-bag": "Used Brand Bags",
+};
 
 function metaPixelActive(pathname: string) {
   return isAnalyticsEnabled && Boolean(FB_PIXEL_ID) && !isUtilityPath(pathname);
@@ -60,7 +65,7 @@ export default function Analytics({ consentCopy }: { consentCopy: ConsentCopy })
         <ContactClickEvents />
       </Suspense>
       {FB_PIXEL_ID ? (
-        <Suspense fallback={null}><MetaPixelPageViews pathname={pathname} /></Suspense>
+        <Suspense fallback={null}><MetaPixelNavigation pathname={pathname} /></Suspense>
       ) : null}
     </>
   );
@@ -148,7 +153,7 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
   );
 }
 
-function MetaPixelPageViews({ pathname }: { pathname: string }) {
+function MetaPixelNavigation({ pathname }: { pathname: string }) {
   const searchParams = useSearchParams();
   const trackedPath = useRef<string | null>(null);
 
@@ -161,8 +166,9 @@ function MetaPixelPageViews({ pathname }: { pathname: string }) {
     // The head snippet already queued PageView for the document that was loaded.
     const skipInitial = trackedPath.current === null && pathname === window.__rtMetaPixelDocumentPath;
     trackedPath.current = pathname;
-    if (skipInitial || typeof window.fbq !== "function") return;
-    window.fbq("track", "PageView");
+    if (!skipInitial) trackMetaEvent("PageView");
+    const productName = productPageNames[splitLocale(pathname).path];
+    if (productName) trackMetaEvent("ViewContent", { content_name: productName });
   }, [pathname]);
 
   return null;
@@ -191,8 +197,15 @@ function ContactClickEvents() {
       if (event.type === "auxclick" && event.button !== 1) return;
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!link) return;
-      const url = new URL(link.getAttribute("href")!, window.location.href);
-      const eventName = url.hostname === "wa.me" && url.pathname === "/8617279444062"
+      const href = link.getAttribute("href");
+      if (!href) return;
+      let url: URL;
+      try {
+        url = new URL(href, document.baseURI);
+      } catch {
+        return;
+      }
+      const eventName = url.origin === "https://wa.me" && url.pathname === "/8617279444062"
         ? "whatsapp_click"
         : url.protocol === "mailto:" && url.pathname === "sales@realismthrift.com"
           ? "email_click"
@@ -204,6 +217,7 @@ function ContactClickEvents() {
         : link.closest("footer") ? "footer"
         : link.closest("header") ? "header" : "page_content";
       trackEvent(eventName, { placement, page_path: window.location.pathname });
+      trackMetaEvent("Contact");
     }
     document.addEventListener("click", onClick, true);
     document.addEventListener("auxclick", onClick, true);
@@ -222,13 +236,23 @@ function ContactClickEvents() {
  * eventId matches the Conversions API event_id. The browser API name is eventID.
  */
 export function trackMetaLead(productInterest?: string, eventId?: string) {
-  if (typeof window === "undefined" || !isAnalyticsEnabled || !FB_PIXEL_ID || typeof window.fbq !== "function") return;
-  if (isUtilityPath(window.location.pathname)) return;
   const params = metaLeadParams(productInterest);
   const options = metaLeadEventOptions(eventId);
   if (options) {
-    window.fbq("track", "Lead", params, options);
+    trackMetaEvent("Lead", params, options);
     return;
   }
-  window.fbq("track", "Lead", params);
+  trackMetaEvent("Lead", params);
+}
+
+function trackMetaEvent(
+  eventName: "PageView" | "ViewContent" | "Contact" | "Lead",
+  ...data: [params?: Record<string, string>, options?: { eventID: string }]
+) {
+  if (typeof window === "undefined" || !metaPixelActive(window.location.pathname) || typeof window.fbq !== "function") return;
+  try {
+    window.fbq("track", eventName, ...data);
+  } catch {
+    // Measurement must never prevent navigation or form interaction.
+  }
 }
