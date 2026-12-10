@@ -137,7 +137,7 @@ test("first visit and client navigation record page views with basic analytics e
 test("Meta records product views on direct visits and client navigation", async ({ page }) => {
   await page.goto("/fr/used-brand-shoes?email=private%40example.invalid");
   const shoes = ["track", "ViewContent", { content_name: "Used Brand Shoes" }];
-  const bags = ["track", "ViewContent", { content_name: "Used Brand Bags" }];
+  const clothes = ["track", "ViewContent", { content_name: "Used Brand Clothes" }];
   await expect.poll(() => metaContentViews(page)).toEqual([shoes]);
   await expect.poll(() => metaPageViews(page)).toHaveLength(1);
 
@@ -145,12 +145,12 @@ test("Meta records product views on direct visits and client navigation", async 
   await expect.poll(async () => JSON.stringify(await analyticsCommands(page))).toContain('"campaign_source":"newsletter"');
   expect(await metaContentViews(page)).toEqual([shoes]);
 
-  await page.locator('main a[href="/fr/used-brand-bag"]').first().click();
-  await expect(page).toHaveURL(/\/fr\/used-brand-bag$/);
-  await expect.poll(() => metaContentViews(page)).toEqual([shoes, bags]);
+  await page.locator('main a[href="/fr/used-brand-clothes"]').first().click();
+  await expect(page).toHaveURL(/\/fr\/used-brand-clothes$/);
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes]);
   await expect.poll(() => metaPageViews(page)).toHaveLength(2);
   await page.goBack();
-  await expect.poll(() => metaContentViews(page)).toEqual([shoes, bags, shoes]);
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, clothes, shoes]);
   expect(await metaLeads(page)).toHaveLength(0);
 });
 
