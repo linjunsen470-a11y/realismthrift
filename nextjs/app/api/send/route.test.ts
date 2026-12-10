@@ -309,14 +309,14 @@ describe("POST /api/send Meta Lead", () => {
   it("persists validated ad click IDs on new inquiries without exposing them in responses or CAPI logs", async () => {
     const metaFbc = "fb.1.1700000000000.RealCapturedClick";
     const request = inquiryRequest({ ...inquiryBody, metaFbc, gclid: "Google_Click-1", wbraid: "Wbraid_1" });
-    request.headers.set("Cookie", "_gcl_gb=GCL.1700000000.Gbraid_Cookie");
+    request.headers.set("Cookie", "_gcl_gb=GCL.1700000000.Stale_Gbraid_Cookie");
     const response = await POST(request);
     expect(mocks.sendMetaCapiLead.mock.calls[0][0]).toMatchObject({ fbc: metaFbc });
     expect(mocks.createInquiry.mock.calls[0][0]).not.toHaveProperty("metaFbc");
     expect(mocks.createInquiry.mock.calls[0][0]).not.toHaveProperty("gclid");
+    // Body carries a current Google click group, so stale _gcl_gb cookie must NOT be merged in.
     expect(mocks.saveInquiryClickIds).toHaveBeenCalledExactlyOnceWith("inquiry-db-id-should-not-leak", {
       gclid: "Google_Click-1",
-      gbraid: "Gbraid_Cookie",
       wbraid: "Wbraid_1",
       fbclid: "RealCapturedClick",
       fbc: metaFbc,
@@ -326,6 +326,29 @@ describe("POST /api/send Meta Lead", () => {
     expect(responseText).not.toContain("Google_Click-1");
     expect(JSON.stringify(mocks.startMetaCapiLog.mock.calls)).not.toContain(metaFbc);
     expect(JSON.stringify(mocks.finishMetaCapiLog.mock.calls)).not.toContain(metaFbc);
+  });
+
+  it("does not recover Google click IDs from body or stale _gcl cookies when declined or in default-denied regions", async () => {
+    // Visitor explicitly declined Google measurement, but browser still sends an old _gcl_aw cookie.
+    const declinedRequest = inquiryRequest({ ...inquiryBody, googleMeasurementChoice: "denied" });
+    declinedRequest.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Stale_Declined_Gclid");
+    expect((await POST(declinedRequest)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+
+    // EEA/UK/CH visitor with no explicit choice yet (default denied) must not persist Google click IDs.
+    const eeaUnconsented = inquiryRequest({ ...inquiryBody, gclid: "EEA_Unconsented_Gclid", googleMeasurementChoice: null });
+    eeaUnconsented.headers.set("x-vercel-ip-country", "FR");
+    eeaUnconsented.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Stale_EEA_Gclid");
+    expect((await POST(eeaUnconsented)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+
+    // EEA visitor who explicitly granted Google measurement DOES persist Google click IDs.
+    const eeaGranted = inquiryRequest({ ...inquiryBody, gclid: "EEA_Granted_Gclid", googleMeasurementChoice: "granted" });
+    eeaGranted.headers.set("x-vercel-ip-country", "FR");
+    expect((await POST(eeaGranted)).status).toBe(200);
+    expect(mocks.saveInquiryClickIds).toHaveBeenCalledExactlyOnceWith("inquiry-db-id-should-not-leak", {
+      gclid: "EEA_Granted_Gclid",
+    });
   });
 
   it("skips click ID persistence when absent or on duplicate submissions, and isolates storage errors", async () => {

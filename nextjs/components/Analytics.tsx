@@ -149,6 +149,7 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
                     setChoice(value);
                     try { localStorage.setItem("rt-google-measurement", value); } catch { /* Current page still honors the choice. */ }
                     if (value === "denied") clearGoogleClickIds();
+                    else captureGoogleClickIds({ consentChoice: "granted" });
                   }}>
                   {value === "granted" ? consentCopy.allow : consentCopy.decline}
                 </button>

@@ -50,11 +50,10 @@ export function extractFbclidFromFbc(value: unknown, nowMs = Date.now()): string
 
 /**
  * Extracts validated gclid / gbraid from Google's first-party _gcl_aw and _gcl_gb cookies.
- * Chooses the newest valid timestamp when duplicate cookies exist.
+ * Picks the newest timestamp per cookie and avoids mixing two different click timestamps.
  */
 export function parseGoogleGclCookies(cookieHeader: string | null): Pick<GoogleClickIds, "gclid" | "gbraid"> {
-  const result: Pick<GoogleClickIds, "gclid" | "gbraid"> = {};
-  const timestamps: Partial<Record<"gclid" | "gbraid", number>> = {};
+  const candidates: Partial<Record<"gclid" | "gbraid", { value: string; timestamp: number }>> = {};
 
   for (const part of (cookieHeader ?? "").split(";")) {
     const separator = part.indexOf("=");
@@ -66,14 +65,27 @@ export function parseGoogleGclCookies(cookieHeader: string | null): Pick<GoogleC
     const match = GCL_COOKIE_PATTERN.exec(rawValue);
     if (!match) continue;
     const timestamp = Number(match[1]);
-    const clickId = match[2];
+    const value = match[2];
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0) continue;
-    if (timestamps[field] === undefined || timestamp > timestamps[field]) {
-      timestamps[field] = timestamp;
-      result[field] = clickId;
+    const existing = candidates[field];
+    if (!existing || timestamp > existing.timestamp) {
+      candidates[field] = { value, timestamp };
     }
   }
 
+  if (candidates.gclid && candidates.gbraid) {
+    if (candidates.gclid.timestamp > candidates.gbraid.timestamp) {
+      return { gclid: candidates.gclid.value };
+    }
+    if (candidates.gbraid.timestamp > candidates.gclid.timestamp) {
+      return { gbraid: candidates.gbraid.value };
+    }
+    return { gclid: candidates.gclid.value, gbraid: candidates.gbraid.value };
+  }
+
+  const result: Pick<GoogleClickIds, "gclid" | "gbraid"> = {};
+  if (candidates.gclid) result.gclid = candidates.gclid.value;
+  if (candidates.gbraid) result.gbraid = candidates.gbraid.value;
   return result;
 }
 
@@ -89,26 +101,30 @@ function readUniqueGoogleClickParams(search: string): GoogleClickIds {
   return result;
 }
 
-function readStoredGoogleClickIds(): GoogleClickIds {
+function sanitizeGoogleClickIds(candidate: unknown): GoogleClickIds {
+  if (!candidate || typeof candidate !== "object") return {};
+  const record = candidate as Record<string, unknown>;
   const result: GoogleClickIds = {};
-  const assignFrom = (candidate: unknown) => {
-    if (!candidate || typeof candidate !== "object") return;
-    const record = candidate as Record<string, unknown>;
-    for (const key of GOOGLE_CLICK_ID_KEYS) {
-      const validated = validateGoogleClickId(record[key]);
-      if (validated) result[key] = validated;
-    }
-  };
+  for (const key of GOOGLE_CLICK_ID_KEYS) {
+    const validated = validateGoogleClickId(record[key]);
+    if (validated) result[key] = validated;
+  }
+  return result;
+}
+
+function readStoredGoogleClickIds(allowSessionStorage: boolean): GoogleClickIds {
+  if (typeof window !== "undefined") {
+    const inMemory = sanitizeGoogleClickIds(window.__rtGoogleClickIds);
+    if (Object.keys(inMemory).length > 0) return inMemory;
+  }
+  if (!allowSessionStorage) return {};
   try {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (raw) assignFrom(JSON.parse(raw));
+    if (raw) return sanitizeGoogleClickIds(JSON.parse(raw));
   } catch {
     // Blocked or malformed storage must not affect navigation or inquiry submission.
   }
-  if (typeof window !== "undefined") {
-    assignFrom(window.__rtGoogleClickIds);
-  }
-  return result;
+  return {};
 }
 
 export function clearGoogleClickIds(): void {
@@ -123,9 +139,13 @@ export function clearGoogleClickIds(): void {
 }
 
 /**
- * Captures Google ad click IDs (gclid, gbraid, wbraid) from the landing URL, session storage,
- * and Google's first-party _gcl_aw / _gcl_gb cookies so they survive page navigation to the form.
- * Respects an explicit "denied" measurement choice by clearing and withholding Google click IDs.
+ * Captures one coherent Google ad click group (gclid, gbraid, wbraid).
+ * - A new landing URL with any Google click ID replaces the entire prior click group so two
+ *   separate ad clicks are never mixed together.
+ * - Explicit "denied" clears memory and sessionStorage and returns {}.
+ * - Writes to sessionStorage only after explicit "granted" consent so default-denied regions
+ *   (EEA/UK/CH) never touch browser storage prior to opt-in; in-memory state still preserves
+ *   SPA navigation until the server evaluates effective regional consent.
  */
 export function captureGoogleClickIds(options?: {
   search?: string;
@@ -143,60 +163,77 @@ export function captureGoogleClickIds(options?: {
     return {};
   }
 
-  const stored = typeof window !== "undefined" ? readStoredGoogleClickIds() : {};
   const fromUrl = readUniqueGoogleClickParams(
     options?.search ?? (typeof window !== "undefined" ? window.location.search : ""),
   );
-  let cookieString = options?.cookie ?? "";
-  if (options?.cookie === undefined && typeof document !== "undefined") {
-    try {
-      cookieString = document.cookie;
-    } catch {
-      cookieString = "";
+
+  let next: GoogleClickIds;
+  if (Object.keys(fromUrl).length > 0) {
+    // Atomic replacement: a new ad click supersedes any earlier click IDs.
+    next = fromUrl;
+  } else {
+    const stored = typeof window !== "undefined"
+      ? readStoredGoogleClickIds(consentChoice === "granted")
+      : {};
+    if (Object.keys(stored).length > 0) {
+      next = stored;
+    } else {
+      let cookieString = options?.cookie ?? "";
+      if (options?.cookie === undefined && typeof document !== "undefined") {
+        try {
+          cookieString = document.cookie;
+        } catch {
+          cookieString = "";
+        }
+      }
+      next = parseGoogleGclCookies(cookieString);
     }
   }
-  const fromCookies = parseGoogleGclCookies(cookieString);
 
-  const merged: GoogleClickIds = {};
-  for (const key of GOOGLE_CLICK_ID_KEYS) {
-    const value = fromUrl[key] ?? stored[key] ?? (key === "gclid" || key === "gbraid" ? fromCookies[key] : undefined);
-    if (value) merged[key] = value;
-  }
-
-  if (typeof window !== "undefined" && Object.keys(merged).length > 0) {
-    window.__rtGoogleClickIds = merged;
-    try {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(merged));
-    } catch {
-      // Keep the in-memory fallback when sessionStorage is blocked.
+  if (typeof window !== "undefined") {
+    if (Object.keys(next).length > 0) {
+      window.__rtGoogleClickIds = next;
+      if (consentChoice === "granted") {
+        try {
+          sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Keep the in-memory fallback when sessionStorage is blocked.
+        }
+      }
     }
   }
 
-  return merged;
+  return next;
 }
 
 /**
  * Server-side allowlisted extraction of ad click IDs for inquiry persistence.
- * Never throws or blocks an inquiry on malformed optional metadata.
+ * Honors effective Google measurement consent (declined or unconsented EEA/UK/CH visitors
+ * never have Google click IDs stored from either the request body or stale _gcl_* cookies).
+ * Replaces Google click IDs atomically: when the request carries a current click group,
+ * stale _gcl_* cookies from earlier clicks are never merged into it.
  */
 export function extractInquiryAdClickIds(
   body: unknown,
   cookieHeader: string | null,
   resolvedFbc?: unknown,
+  options: { googleConsentGranted: boolean } = { googleConsentGranted: false },
 ): InquiryAdClickIds {
   const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const gclCookies = parseGoogleGclCookies(cookieHeader);
-  const fbc = validateFbc(resolvedFbc);
-
-  const gclid = validateGoogleClickId(record.gclid) ?? gclCookies.gclid;
-  const gbraid = validateGoogleClickId(record.gbraid) ?? gclCookies.gbraid;
-  const wbraid = validateGoogleClickId(record.wbraid);
-  const fbclid = validateFbclid(record.fbclid) ?? extractFbclidFromFbc(fbc);
-
   const result: InquiryAdClickIds = {};
-  if (gclid) result.gclid = gclid;
-  if (gbraid) result.gbraid = gbraid;
-  if (wbraid) result.wbraid = wbraid;
+
+  if (options.googleConsentGranted) {
+    const bodyGoogle = sanitizeGoogleClickIds(record);
+    const resolvedGoogle: GoogleClickIds = Object.keys(bodyGoogle).length > 0
+      ? bodyGoogle
+      : parseGoogleGclCookies(cookieHeader);
+    if (resolvedGoogle.gclid) result.gclid = resolvedGoogle.gclid;
+    if (resolvedGoogle.gbraid) result.gbraid = resolvedGoogle.gbraid;
+    if (resolvedGoogle.wbraid) result.wbraid = resolvedGoogle.wbraid;
+  }
+
+  const fbc = validateFbc(resolvedFbc);
+  const fbclid = validateFbclid(record.fbclid) ?? extractFbclidFromFbc(fbc);
   if (fbclid) result.fbclid = fbclid;
   if (fbc) result.fbc = fbc;
   return result;

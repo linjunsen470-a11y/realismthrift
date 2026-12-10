@@ -6,6 +6,7 @@ import { processPendingEmailJobs } from "@/lib/inquiries/email-jobs";
 import { createInquiry, InquiryStorageError, saveInquiryClickIds } from "@/lib/inquiries/repository";
 import { validateInquiryPayload } from "@/lib/inquiries/validation";
 import { extractInquiryAdClickIds } from "@/lib/ad-click-ids";
+import { isGoogleMeasurementGranted, parseMeasurementChoice } from "@/lib/google-consent";
 import { hashMetaEmail, hashMetaPhone, metaCapiCookies, sendMetaCapiLead, type MetaCapiLeadResult } from "@/lib/meta-capi";
 import { finishMetaCapiLog, recordMetaCapiSkip, startMetaCapiLog } from "@/lib/meta-capi-log";
 
@@ -253,8 +254,15 @@ export async function POST(request: Request) {
     await persistMetaCapiLog(() => recordMetaCapiSkip(logContext, "duplicate_submission"));
   } else {
     const cookieHeader = request.headers.get("cookie");
-    const capiCookies = metaCapiCookies(cookieHeader, (body as Record<string, unknown>).metaFbc);
-    const adClickIds = extractInquiryAdClickIds(body, cookieHeader, capiCookies.fbc);
+    const requestRecord = body as Record<string, unknown>;
+    const capiCookies = metaCapiCookies(cookieHeader, requestRecord.metaFbc);
+    const googleConsentGranted = isGoogleMeasurementGranted(
+      parseMeasurementChoice(requestRecord.googleMeasurementChoice),
+      request.headers.get("x-vercel-ip-country"),
+    );
+    const adClickIds = extractInquiryAdClickIds(body, cookieHeader, capiCookies.fbc, {
+      googleConsentGranted,
+    });
     await Promise.all([
       persistMetaCapiLog(() => startMetaCapiLog(logContext)),
       ...(Object.keys(adClickIds).length > 0

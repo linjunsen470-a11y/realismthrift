@@ -7,7 +7,7 @@
 生产公共页面共用一个 Google 标签，默认连接 GA4 数据流 `G-854G1RXBJM` 和 Google Ads 目标 `AW-18518055702`。邮件偏好和内部操作页面排除在外。
 
 - 当配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 后，Google Ads 配置自动启用 `allow_enhanced_conversions: true`；询盘成功入库后在浏览器端对邮箱（按 Google 规则规范化 Gmail 点号和 `+` 别名）及带显式 `+`/`00` 前缀的 E.164 国际 WhatsApp 号码进行 SHA-256 散列，通过 `gtag('set', 'user_data', ...)` 与 `gtag('event', 'conversion', { send_to: 'AW-18518055702/<LABEL>', transaction_id: event_id })` 发送原生 Google Ads 转化，并随即清空 `user_data` 避免后续 GA4 事件继承。
-- 未配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 时，保持现有 GA4 `generate_lead` 导入路径不变，避免重复计数。在 Vercel Production 启用该变量前，须先在 Google Ads 后台接受增强型转化条款、核对隐私政策披露，并将从 GA4 导入的 `generate_lead` 降级为次要操作（Secondary），避免同一次询盘双计。
+- 未配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 时，保持现有 GA4 `generate_lead` 导入路径不变，避免重复计数。在 Vercel Production 启用该变量前，须先核对隐私说明并在 Google Ads 后台接受增强型转化条款；先将原生网站转化设为**次要操作（Secondary）**核对诊断接收，确认正常后再逐个切换在投广告系列目标，并核查自定义目标（自定义目标里的次要操作仍可能参与出价，仅降级 GA4 操作不足以防止双计）。
 - 当访客在页脚或横幅中显式拒绝 Google 测量时，不设置 `user_data`，但保留符合 Consent Mode v2 的无 Cookie 转化建模信号。
 
 Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国和瑞士的 `analytics_storage`、`ad_storage`、`ad_user_data` 默认拒绝，其他地区默认允许。所有地区均关闭个性化广告和 Google Signals。首次访问可允许或拒绝 Google 测量，之后可从各语言页脚更改。选择立即生效，保存在当前来源的 localStorage，下次加载时先恢复选择，再配置两个目标。广告存储被拒绝时采用数据遮盖，并为同域链接启用 Google 的 URL passthrough。[Google 同意模式说明](https://developers.google.com/tag-platform/security/guides/consent)
@@ -107,7 +107,7 @@ Pixel 的内联初始化代码先检查当前落地 URL 的 `fbclid`，再加载
 - 捕获函数在文档加载、客户端路径/查询参数变化及表单提交前执行。重复读取同一个 URL 点击不会重置首次捕获时间，也不会用旧落地 URL 覆盖其他标签页更新的较新 Cookie。
 - `_fbc` 读取/写入失败时，已捕获的值仍保留在当前文档内存；表单以可选 `metaFbc` 字段传给 `/api/send`。服务端独立校验类型、长度、格式及时间（允许最多 5 分钟时钟偏差），格式不合格则省略，不能阻断询盘。
 - 同名 Cookie 不再按出现顺序取第一个，改取较新的有效点击。备用值也参与比较，同时间优先 Cookie；不修改 `fbp` 的选择规则。
-- `metaFbc`、`gclid`、`gbraid`、`wbraid` 不进入邮件、CAPI 投递日志或 GA4，也不返回客户端响应；仅对首次成功入库（`created:true`）的询盘以最佳努力方式更新到 `public.inquiries` 的可空归因列（见 `migrations/202612110001_inquiry_ad_click_ids.sql`），失败或迁移尚未执行时仅记录脱敏错误码，不阻断询盘。Google 点击 ID 在当前标签页 `sessionStorage`/内存保留并可回退读取 `_gcl_aw`/`_gcl_gb` Cookie，访客拒绝 Google 测量时会立即清空且不随表单提交。未观察到 `fbclid` 且无已有有效值时不生成 `fbc`。
+- `metaFbc`、`gclid`、`gbraid`、`wbraid` 不进入邮件、CAPI 投递日志或 GA4，也不返回客户端响应；仅对首次成功入库（`created:true`）的询盘以最佳努力方式更新到 `public.inquiries` 的可空归因列（见 `migrations/202612110001_inquiry_ad_click_ids.sql`，建议先应用迁移再部署采集代码）。Google 点击 ID 遵循与 Google Consent Mode v2 一致的有效同意状态：访客未显式允许前不写 `sessionStorage`，仅在内存中维持单页导航；显式允许后才同步到 `sessionStorage`；显式拒绝或位于默认拒绝地区（EEA/UK/CH）且未选择时，服务端同时忽略请求体与历史 `_gcl_aw`/`_gcl_gb` Cookie，不落库 Google 点击 ID。每次带 Google 点击 ID 的新落地页都会整组替换此前点击标识，不混合不同广告点击。未观察到 `fbclid` 且无已有有效值时不生成 `fbc`。
 - 内存备用值仅覆盖当前文档生命周期；若 Cookie 保存失败后发生整页刷新、跨文档跳转或关闭页面，且新页面没有点击参数，则仍无法恢复。此次未增加持久存储或外部 SDK。
 
 ## 电话匹配规则

@@ -25,3 +25,21 @@ export function savedMeasurementChoice(): MeasurementChoice | null {
     return null;
   }
 }
+
+export function parseMeasurementChoice(value: unknown): MeasurementChoice | null {
+  return value === "granted" || value === "denied" ? value : null;
+}
+
+/**
+ * Evaluates effective Google measurement consent using the same regional defaults as
+ * Google Consent Mode v2: explicit choice wins; otherwise EEA, UK, and Switzerland default to denied.
+ */
+export function isGoogleMeasurementGranted(
+  choice: MeasurementChoice | null | undefined,
+  countryCode: string | null | undefined,
+): boolean {
+  if (choice === "granted") return true;
+  if (choice === "denied") return false;
+  const normalizedCountry = (countryCode ?? "").trim().toUpperCase();
+  return !optInRegions.includes(normalizedCountry);
+}
