@@ -1,6 +1,6 @@
 # GA4、Google Ads、Meta Pixel 与 Conversions API
 
-本说明维护网站询盘的当前测量配置，更新于 2026-11-18。适用于网站表单与联系入口点击。
+本说明维护网站询盘的当前测量配置，更新于 2026-12-10。适用于产品页、网站表单与联系入口点击。
 
 ## Google Ads 基础标签
 
@@ -13,6 +13,8 @@ Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国
 - 在 Google 标签诊断中查看 `AW-18518055702` 的正式站信号，并确认广告账号已启用自动标记、已关联上述 GA4 数据流所属的属性。
 - 在转化操作中核对 GA4 属性 `realismthrift` 和事件名 `generate_lead`，确认导入的操作已设为主要转化。[Google Ads 的 GA4 导入说明](https://support.google.com/google-ads/answer/2375435?hl=zh-Hans)
 - 检查投放中广告系列实际使用的目标，特别是记录同一次表单成功的原生网站转化。自定义目标中的次要操作也可参与出价。每个广告系列只选一个操作衡量成功询盘，核对询盘数时按该操作筛选。[Google Ads 转化目标说明](https://support.google.com/google-ads/answer/10995103?hl=zh-Hans)
+
+Google 示例中的 `event_callback` 和 `event_timeout` 用于发送事件后跳转。本站表单异步提交，并在当前页面渲染确认信息，成功事件直接进入已有 Google 标签的队列，显式发送到 GA4 流。Google Ads 通过已关联的 GA4 属性导入 `generate_lead`。投放归因还需在 Google Ads 核实自动标记、关联状态和广告系列使用的转化目标。[Google Ads 的 GA4 导入说明](https://support.google.com/google-ads/answer/2375435?hl=zh-Hans)
 
 ## 多语言测量
 
@@ -61,10 +63,13 @@ Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国
 
 - `/api/send` 先持久化询盘与邮件 outbox，再进行现有的限时 Meta CAPI 上报并返回成功。邮件任务通过 Next.js `after()` 在响应结束后处理，邮件变慢或失败不会阻塞浏览器成功响应；失败邮件继续由定时任务恢复。
 - 生产公共页面发送浏览器 `PageView`，客户端站内导航继续记录页面访问。
+- 服装、鞋、包三个产品页及其各语言版本发送浏览器 `ViewContent`，参数只含固定英文产品类别。每次进入产品页记录一次，仅改变查询参数时不重复发送。
+- 点击销售 WhatsApp、邮箱或电话链接时，现有委托监听器发送浏览器 `Contact`，不附带链接、预填文本或联系方式参数。联系点击与产品浏览用于衡量漏斗，服务端 CAPI 只发送成功询盘 `Lead`。[Meta Pixel 标准事件参考](https://developers.facebook.com/documentation/meta-pixel/reference/)
 - 询盘首次成功入库（`created:true`）后，服务端发送标准 `Lead`，接口返回 `event_id`；浏览器收到成功响应后使用同值 `eventID` 发送 `Lead`。
 - 两端均使用这次询盘的 `submissionId`。相同提交在响应丢失后重试，数据库复用询盘，测量继续复用同一个 ID。
 - `createInquiry()` 返回 `created:false` 的幂等重放不再调用 CAPI，仅新增一行 `skipped / duplicate_submission` 日志。接口仍返回相同事件 ID，邮件 `after()` 和浏览器 Pixel 行为保持原样；并发相同提交也由数据库的 created 结果决定谁发送。
 - 首次入库后若 CAPI 失败、缺配置或进程中断，之后重提同一 submissionId 不会补发；修复配置或部署前已有的询盘也不例外。当前没有自动补发机制。不能只根据投递次数判断转化计数，Meta 实际去重率须在事件管理工具确认。
+- CRM 合格线索须由销售核验结果触发。`Purchase` 须由实际成交记录触发，并提供真实金额和币种。目前网站表单没有这两个业务触发点。[Meta 服务器事件参数](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/v25.0/)
 
 关键文件：`app/api/send/route.ts`、`components/InquiryForm.tsx`、`components/Analytics.tsx`、`lib/meta-pixel.ts`、`lib/meta-capi.ts` 和 `lib/meta-capi-log.ts`。
 

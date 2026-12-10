@@ -205,6 +205,9 @@ export default function PrivacyPolicyPage({
                   )}
                 </p>
                 <p>
+                  {t("The Meta Pixel records visits to product pages and clicks on our sales WhatsApp, email, or phone links to measure interest and contact intent.")}
+                </p>
+                <p>
                   <TranslatedText
                     locale={locale}
                     text={

@@ -22,6 +22,10 @@ async function metaLeads(page: Page) {
   return (await metaCommands(page)).filter(command => command[0] === "track" && command[1] === "Lead");
 }
 
+async function metaContentViews(page: Page) {
+  return (await metaCommands(page)).filter(command => command[0] === "track" && command[1] === "ViewContent");
+}
+
 test.beforeEach(async ({ page }) => {
   // Exercise our real bootstrap and navigation without polluting production GA4 or Meta.
   await page.route("https://www.googletagmanager.com/**", route => route.fulfill({
@@ -127,6 +131,27 @@ test("first visit and client navigation record page views with basic analytics e
   expect((await pageViews(page))[2][2]).toMatchObject({ page_path: "/" });
   expect((await analyticsCommands(page)).filter(command => command[0] === "config").map(command => command[1])).toEqual([configuration?.[1], adsId]);
   expect((await metaCommands(page)).filter(command => command[0] === "init")).toHaveLength(1);
+  expect(await metaContentViews(page)).toHaveLength(0);
+});
+
+test("Meta records product views on direct visits and client navigation", async ({ page }) => {
+  await page.goto("/fr/used-brand-shoes?email=private%40example.invalid");
+  const shoes = ["track", "ViewContent", { content_name: "Used Brand Shoes" }];
+  const bags = ["track", "ViewContent", { content_name: "Used Brand Bags" }];
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes]);
+  await expect.poll(() => metaPageViews(page)).toHaveLength(1);
+
+  await page.evaluate(() => window.history.pushState(null, "", "?utm_source=newsletter"));
+  await expect.poll(async () => JSON.stringify(await analyticsCommands(page))).toContain('"campaign_source":"newsletter"');
+  expect(await metaContentViews(page)).toEqual([shoes]);
+
+  await page.locator('main a[href="/fr/used-brand-bag"]').first().click();
+  await expect(page).toHaveURL(/\/fr\/used-brand-bag$/);
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, bags]);
+  await expect.poll(() => metaPageViews(page)).toHaveLength(2);
+  await page.goBack();
+  await expect.poll(() => metaContentViews(page)).toEqual([shoes, bags, shoes]);
+  expect(await metaLeads(page)).toHaveLength(0);
 });
 
 test("a delayed Google script does not lose the first page view or a successful inquiry", async ({ page }) => {
@@ -317,6 +342,9 @@ test("only a successful inquiry records one Meta Lead", async ({ page }) => {
     expect.objectContaining({ error_type: "server_error" }),
     expect.objectContaining({ error_type: "network_error" }),
   ]);
+  expect(funnel.filter(command => command[0] === "event" && command[1] === "generate_lead")).toEqual([
+    ["event", "generate_lead", expect.objectContaining({ send_to: expect.stringMatching(/^G-/) })],
+  ]);
   expect(leads).toHaveLength(1);
   expect(leads[0][2]).toEqual({ content_name: "wholesale_inquiry", content_category: "Used Brand Bags" });
   expect(submissionIds).toHaveLength(3);
@@ -351,17 +379,24 @@ test("contact clicks record placement once and exclude share destinations", asyn
   await page.goto("/contact-us");
   await expect.poll(() => pageViews(page)).toHaveLength(1);
   // Prevent external navigation after our capture listener observes native activation.
-  await page.evaluate(() => document.addEventListener("click", event => event.preventDefault()));
+  await page.evaluate(() => {
+    document.addEventListener("click", event => event.preventDefault());
+    document.addEventListener("auxclick", event => event.preventDefault());
+  });
   await page.locator(".rt-floating-whatsapp").click();
   await page.locator('footer a[href="mailto:sales@realismthrift.com"]').first().focus();
   await page.keyboard.press("Enter");
+  await page.locator('main a[href="tel:+8617279444062"]').first().click({ button: "middle" });
   let commands = await analyticsCommands(page);
   expect(commands.filter(command => command[1] === "whatsapp_click")).toEqual([
     ["event", "whatsapp_click", expect.objectContaining({ placement: "floating", page_path: "/contact-us" })],
   ]);
   expect(commands.filter(command => command[1] === "email_click")).toHaveLength(1);
+  expect(commands.filter(command => command[1] === "phone_click")).toHaveLength(1);
+  const contacts = async () => (await metaCommands(page)).filter(command => command[0] === "track" && command[1] === "Contact");
+  expect(await contacts()).toEqual(Array.from({ length: 3 }, () => ["track", "Contact"]));
   await page.evaluate(() => {
-    for (const href of ["https://wa.me/?text=private-message", "mailto:?subject=private-message"]) {
+    for (const href of ["https://wa.me/?text=private-message", "mailto:?subject=private-message", "mailto:privacy@realismthrift.com"]) {
       const link = document.createElement("a"); link.href = href; document.body.append(link); link.click(); link.remove();
     }
   });
@@ -369,6 +404,7 @@ test("contact clicks record placement once and exclude share destinations", asyn
   expect(commands.filter(command => command[1] === "whatsapp_click")).toHaveLength(1);
   expect(commands.filter(command => command[1] === "email_click")).toHaveLength(1);
   expect(commands.filter(command => command[1] === "generate_lead")).toHaveLength(0);
+  expect(await contacts()).toHaveLength(3);
   expect(await metaLeads(page)).toHaveLength(0);
   expect(JSON.stringify(commands)).not.toContain("private-message");
 });
