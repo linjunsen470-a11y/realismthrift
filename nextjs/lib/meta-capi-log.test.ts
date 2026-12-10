@@ -13,7 +13,7 @@ const context = {
 const sent = (): MetaCapiLeadResult => ({
   status: "sent",
   diagnostics: {
-    pixel_id: "1661409812003549", graph_api_version: "v21.0", event_time_seconds: 1_700_000_000,
+    pixel_id: "1661409812003549", graph_api_version: "v27.0", event_time_seconds: 1_700_000_000,
     has_email_hash: true, has_phone_hash: false, has_fbp: true, has_fbc: false, duration_ms: 200,
     attempts: [{
       attempt_no: 1, started_at: context.startedAt, duration_ms: 199, status: "sent",

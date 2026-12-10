@@ -1,4 +1,10 @@
 import { getSupabaseAdmin } from "./clients";
+import {
+  validateFbc,
+  validateFbclid,
+  validateGoogleClickId,
+  type InquiryAdClickIds,
+} from "@/lib/ad-click-ids";
 import type {
   ClaimedEmailJob,
   CreateInquiryResult,
@@ -53,6 +59,74 @@ export async function createInquiry(
   }
 
   return result;
+}
+
+const CLICK_ID_UPDATE_BUDGET_MS = 1500;
+
+/**
+ * Best-effort persistence of validated ad click IDs on a newly created inquiry row.
+ * Never throws or blocks an accepted inquiry (including if the DB migration has not yet been applied).
+ */
+export async function saveInquiryClickIds(
+  inquiryId: string,
+  clickIds: InquiryAdClickIds,
+): Promise<boolean> {
+  const row: InquiryAdClickIds = {};
+  const gclid = validateGoogleClickId(clickIds.gclid);
+  const gbraid = validateGoogleClickId(clickIds.gbraid);
+  const wbraid = validateGoogleClickId(clickIds.wbraid);
+  const fbclid = validateFbclid(clickIds.fbclid);
+  const fbc = validateFbc(clickIds.fbc);
+
+  if (gclid) row.gclid = gclid;
+  if (gbraid) row.gbraid = gbraid;
+  if (wbraid) row.wbraid = wbraid;
+  if (fbclid) row.fbclid = fbclid;
+  if (fbc) row.fbc = fbc;
+
+  if (Object.keys(row).length === 0) return true;
+
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const query = getSupabaseAdmin()
+      .from("inquiries")
+      .update(row)
+      .eq("id", inquiryId)
+      .abortSignal(controller.signal);
+    const deadline = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(null);
+      }, CLICK_ID_UPDATE_BUDGET_MS);
+    });
+    const response = await Promise.race([Promise.resolve(query), deadline]);
+    if (controller.signal.aborted || response === null) {
+      console.error("Inquiry ad click ID persistence failed", {
+        storageOperation: "save_click_ids",
+        errorName: "TimeoutError",
+      });
+      return false;
+    }
+    if (response.error) {
+      const code = (response.error as { code?: unknown }).code;
+      console.error("Inquiry ad click ID persistence failed", {
+        storageOperation: "save_click_ids",
+        errorName: "ProviderError",
+        providerCode: typeof code === "string" && /^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(code) ? code : null,
+      });
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("Inquiry ad click ID persistence failed", {
+      storageOperation: "save_click_ids",
+      errorName: "UnknownError",
+    });
+    return false;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export async function claimEmailJobs(inquiryId?: string, limit = 20) {

@@ -9,7 +9,7 @@ import { isMetaEventId, isMetaMeasurementEnabled, metaLeadParams, resolveFaceboo
  * Never log the access token, the request body, IP addresses, or user agents.
  */
 
-export const META_GRAPH_API_VERSION = "v21.0";
+export const META_GRAPH_API_VERSION = "v27.0";
 const DEFAULT_CAPI_TIMEOUT_MS = 4_000;
 
 export type MetaCapiLeadInput = {

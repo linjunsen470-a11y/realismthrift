@@ -107,4 +107,40 @@ describe("inquiry repository with the Supabase client", () => {
       reason: "jwt_issued_in_future", outcome: "recovered", retries: 1, usedServiceRoleFallback: true,
     }));
   });
+
+  it("updates validated ad click IDs on the inquiry row and isolates schema errors", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const updates: { url: string; body: Record<string, unknown> }[] = [];
+    const transport = vi.fn(async (input: RequestInfo | URL) => {
+      const request = input as Request;
+      updates.push({ url: request.url, body: await request.json() as Record<string, unknown> });
+      if (updates.length === 1) return new Response(null, { status: 204 });
+      return Response.json({ code: "42703", message: "column gclid does not exist" }, { status: 400 });
+    });
+    vi.stubGlobal("fetch", transport);
+    const { saveInquiryClickIds } = await import("./repository");
+
+    expect(await saveInquiryClickIds("inquiry-1", {})).toBe(true);
+    expect(transport).not.toHaveBeenCalled();
+
+    expect(await saveInquiryClickIds("inquiry-1", {
+      gclid: "GoogleClick_1",
+      fbclid: "MetaClick_1",
+      fbc: "fb.1.1700000000000.MetaClick_1",
+      wbraid: "invalid value",
+    })).toBe(true);
+    expect(updates[0].url).toContain("/rest/v1/inquiries?id=eq.inquiry-1");
+    expect(updates[0].body).toEqual({
+      gclid: "GoogleClick_1",
+      fbclid: "MetaClick_1",
+      fbc: "fb.1.1700000000000.MetaClick_1",
+    });
+
+    expect(await saveInquiryClickIds("inquiry-1", { gclid: "GoogleClick_2" })).toBe(false);
+    expect(console.error).toHaveBeenCalledWith("Inquiry ad click ID persistence failed", {
+      storageOperation: "save_click_ids",
+      errorName: "ProviderError",
+      providerCode: "42703",
+    });
+  });
 });

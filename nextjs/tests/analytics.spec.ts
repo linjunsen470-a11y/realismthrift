@@ -277,6 +277,40 @@ test("a real landing fbclid survives page navigation and reaches the inquiry req
   expect(JSON.stringify(await metaCommands(page))).not.toContain("private@example.invalid");
 });
 
+test("a landing gclid survives page navigation to the inquiry payload and respects measurement decline", async ({ page }) => {
+  await page.goto("/?gclid=Google_Landing-Click_1&fbclid=Meta_Landing-Click_1");
+  await page.goto("/contact-us");
+
+  const form = page.locator("form.rt-inquiry-form");
+  await form.getByLabel("Your Name *").fill("Private Analytics Test");
+  await form.getByLabel("Your Email *").fill("private@example.invalid");
+  await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  const requestPromise = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
+  await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
+  const request = await requestPromise;
+  const payload = request.postDataJSON();
+  expect(payload.gclid).toBe("Google_Landing-Click_1");
+  expect(payload.metaFbc).toMatch(/^fb\.1\.\d{13}\.Meta_Landing-Click_1$/);
+  await expect(page.getByRole("heading", { name: "Inquiry Received" })).toBeVisible();
+
+  const commands = await analyticsCommands(page);
+  const lead = commands.find(command => command[0] === "event" && command[1] === "generate_lead");
+  expect(JSON.stringify(lead)).not.toContain("Google_Landing-Click_1");
+  expect(JSON.stringify(lead)).not.toContain("Meta_Landing-Click_1");
+  expect(JSON.stringify(await metaCommands(page))).not.toContain("Google_Landing-Click_1");
+
+  // Declining Google measurement clears session click IDs so subsequent submissions withhold gclid.
+  await page.goto("/contact-us");
+  await page.getByRole("button", { name: "Decline measurement" }).click();
+  await form.getByLabel("Your Name *").fill("Private Analytics Test");
+  await form.getByLabel("Your Email *").fill("private@example.invalid");
+  await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  const declinedRequestPromise = page.waitForRequest(req => new URL(req.url()).pathname === "/api/send");
+  await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
+  const declinedPayload = (await declinedRequestPromise).postDataJSON();
+  expect(declinedPayload.gclid).toBeUndefined();
+});
+
 test("a blocked cookie retains the click across SPA query navigation and the inquiry payload", async ({ page, context }) => {
   await page.addInitScript(() => {
     // Model browsers silently refusing document.cookie writes, without changing production settings.

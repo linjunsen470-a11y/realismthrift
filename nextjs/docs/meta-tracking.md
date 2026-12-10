@@ -1,10 +1,14 @@
 # GA4、Google Ads、Meta Pixel 与 Conversions API
 
-本说明维护网站询盘的当前测量配置，更新于 2026-12-10。适用于产品页、网站表单与联系入口点击。
+本说明维护网站询盘的当前测量配置，更新于 2026-12-11。适用于产品页、网站表单与联系入口点击。
 
-## Google Ads 基础标签
+## Google Ads 基础标签与原生增强型转化
 
 生产公共页面共用一个 Google 标签，默认连接 GA4 数据流 `G-854G1RXBJM` 和 Google Ads 目标 `AW-18518055702`。邮件偏好和内部操作页面排除在外。
+
+- 当配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 后，Google Ads 配置自动启用 `allow_enhanced_conversions: true`；询盘成功入库后在浏览器端对邮箱（按 Google 规则规范化 Gmail 点号和 `+` 别名）及带显式 `+`/`00` 前缀的 E.164 国际 WhatsApp 号码进行 SHA-256 散列，通过 `gtag('set', 'user_data', ...)` 与 `gtag('event', 'conversion', { send_to: 'AW-18518055702/<LABEL>', transaction_id: event_id })` 发送原生 Google Ads 转化，并随即清空 `user_data` 避免后续 GA4 事件继承。
+- 未配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 时，保持现有 GA4 `generate_lead` 导入路径不变，避免重复计数。在 Vercel Production 启用该变量前，须先在 Google Ads 后台接受增强型转化条款、核对隐私政策披露，并将从 GA4 导入的 `generate_lead` 降级为次要操作（Secondary），避免同一次询盘双计。
+- 当访客在页脚或横幅中显式拒绝 Google 测量时，不设置 `user_data`，但保留符合 Consent Mode v2 的无 Cookie 转化建模信号。
 
 Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国和瑞士的 `analytics_storage`、`ad_storage`、`ad_user_data` 默认拒绝，其他地区默认允许。所有地区均关闭个性化广告和 Google Signals。首次访问可允许或拒绝 Google 测量，之后可从各语言页脚更改。选择立即生效，保存在当前来源的 localStorage，下次加载时先恢复选择，再配置两个目标。广告存储被拒绝时采用数据遮盖，并为同域链接启用 Google 的 URL passthrough。[Google 同意模式说明](https://developers.google.com/tag-platform/security/guides/consent)
 
@@ -69,9 +73,10 @@ Google 示例中的 `event_callback` 和 `event_timeout` 用于发送事件后�
 - 两端均使用这次询盘的 `submissionId`。相同提交在响应丢失后重试，数据库复用询盘，测量继续复用同一个 ID。
 - `createInquiry()` 返回 `created:false` 的幂等重放不再调用 CAPI，仅新增一行 `skipped / duplicate_submission` 日志。接口仍返回相同事件 ID，邮件 `after()` 和浏览器 Pixel 行为保持原样；并发相同提交也由数据库的 created 结果决定谁发送。
 - 首次入库后若 CAPI 失败、缺配置或进程中断，之后重提同一 submissionId 不会补发；修复配置或部署前已有的询盘也不例外。当前没有自动补发机制。不能只根据投递次数判断转化计数，Meta 实际去重率须在事件管理工具确认。
-- CRM 合格线索须由销售核验结果触发。`Purchase` 须由实际成交记录触发，并提供真实金额和币种。目前网站表单没有这两个业务触发点。[Meta 服务器事件参数](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/v25.0/)
+- 2026-12-11：Meta CAPI Graph API 版本从 `v21.0`（2027-01-21 停用）升级为 `v27.0`。
+- CRM 合格线索须由销售核验结果触发。`Purchase` 须由实际成交记录触发，并提供真实金额和币种。目前网站表单没有这两个业务触发点；新增 `public.inquiries` 的可空点击 ID 字段（`gclid`、`gbraid`、`wbraid`、`fbclid`、`fbc`），用于在未来销售核验或成交后向 Google Ads / Meta CAPI 回传离线转化。[Meta 服务器事件参数](https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/v25.0/)
 
-关键文件：`app/api/send/route.ts`、`components/InquiryForm.tsx`、`components/Analytics.tsx`、`lib/meta-pixel.ts`、`lib/meta-capi.ts` 和 `lib/meta-capi-log.ts`。
+关键文件：`app/api/send/route.ts`、`components/InquiryForm.tsx`、`components/Analytics.tsx`、`lib/google-ads.ts`、`lib/ad-click-ids.ts`、`lib/meta-pixel.ts`、`lib/meta-capi.ts` 和 `lib/meta-capi-log.ts`。
 
 ## 匹配参数与数据边界
 
@@ -102,7 +107,7 @@ Pixel 的内联初始化代码先检查当前落地 URL 的 `fbclid`，再加载
 - 捕获函数在文档加载、客户端路径/查询参数变化及表单提交前执行。重复读取同一个 URL 点击不会重置首次捕获时间，也不会用旧落地 URL 覆盖其他标签页更新的较新 Cookie。
 - `_fbc` 读取/写入失败时，已捕获的值仍保留在当前文档内存；表单以可选 `metaFbc` 字段传给 `/api/send`。服务端独立校验类型、长度、格式及时间（允许最多 5 分钟时钟偏差），格式不合格则省略，不能阻断询盘。
 - 同名 Cookie 不再按出现顺序取第一个，改取较新的有效点击。备用值也参与比较，同时间优先 Cookie；不修改 `fbp` 的选择规则。
-- `metaFbc` 不进入询盘数据库、邮件、投递日志或 GA4，也不返回客户端响应。未观察到 `fbclid` 且无已有有效值时不生成 `fbc`。
+- `metaFbc`、`gclid`、`gbraid`、`wbraid` 不进入邮件、CAPI 投递日志或 GA4，也不返回客户端响应；仅对首次成功入库（`created:true`）的询盘以最佳努力方式更新到 `public.inquiries` 的可空归因列（见 `migrations/202612110001_inquiry_ad_click_ids.sql`），失败或迁移尚未执行时仅记录脱敏错误码，不阻断询盘。Google 点击 ID 在当前标签页 `sessionStorage`/内存保留并可回退读取 `_gcl_aw`/`_gcl_gb` Cookie，访客拒绝 Google 测量时会立即清空且不随表单提交。未观察到 `fbclid` 且无已有有效值时不生成 `fbc`。
 - 内存备用值仅覆盖当前文档生命周期；若 Cookie 保存失败后发生整页刷新、跨文档跳转或关闭页面，且新页面没有点击参数，则仍无法恢复。此次未增加持久存储或外部 SDK。
 
 ## 电话匹配规则
@@ -127,6 +132,7 @@ Pixel 的内联初始化代码先检查当前落地 URL 的 `fbclid`，再加载
 | --- | --- |
 | `NEXT_PUBLIC_ANALYTICS_ENABLED` | `false` 同时关闭 GA4、Google Ads、Meta Pixel 和 CAPI。 |
 | `NEXT_PUBLIC_GOOGLE_ADS_ID` | Google Ads 基础标签 ID；默认 `AW-18518055702`，自动化测试使用测试 ID。 |
+| `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` | 可选的 Google Ads 原生网站 Lead 转化标签（`AW-XXXX/` 后的部分）。配置后启用增强型转化和原生 `conversion` 事件；留空保持仅 GA4 导入。 |
 | `NEXT_PUBLIC_GA_ID` | GA4 Web 测量 ID，留空使用 `G-854G1RXBJM`。关键事件标记与计数方式在 GA4 后台维护。 |
 | `VERCEL_ENV` | 仅 `production` 启用 GA4、Google Ads 和 Meta，Vercel 自动设置；本地和 Preview 默认关闭。 |
 | `NEXT_PUBLIC_META_ENVIRONMENT` | 由 `next.config.ts` 从构建时的 `VERCEL_ENV` 派生，确保浏览器环境隔离；无需单独配置。 |

@@ -465,7 +465,7 @@ describe("CAPI safe attempt diagnostics", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ events_received: 1, fbtrace_id: "Success_trace-1" })));
     const result = await sendMetaCapiLead({ ...baseInput(), emailHash, phoneHash: "bad", fbp, fbc: "bad" }, options(fetchImpl));
     expect(result).toMatchObject({ status: "sent", diagnostics: {
-      pixel_id: PRODUCTION_FB_PIXEL_ID, graph_api_version: "v21.0", event_time_seconds: 1_700_000_000,
+      pixel_id: PRODUCTION_FB_PIXEL_ID, graph_api_version: "v27.0", event_time_seconds: 1_700_000_000,
       has_email_hash: true, has_phone_hash: false, has_fbp: true, has_fbc: false,
       duration_ms: expect.any(Number),
       attempts: [{ attempt_no: 1, status: "sent", http_status: 200, events_received: 1,
