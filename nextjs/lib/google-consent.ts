@@ -18,11 +18,24 @@ export function measurementConsent(choice: MeasurementChoice) {
 }
 
 export function savedMeasurementChoice(): MeasurementChoice | null {
+  // This function is also serialized into the inline tag bootstrap.
+  if (typeof window !== "undefined" && window.__rtGoogleMeasurementChoice) {
+    return window.__rtGoogleMeasurementChoice;
+  }
   try {
     const value = localStorage.getItem("rt-google-measurement");
     return value === "granted" || value === "denied" ? value : null;
   } catch {
     return null;
+  }
+}
+
+export function saveMeasurementChoice(choice: MeasurementChoice): void {
+  try {
+    localStorage.setItem("rt-google-measurement", choice);
+    window.__rtGoogleMeasurementChoice = undefined;
+  } catch {
+    window.__rtGoogleMeasurementChoice = choice;
   }
 }
 

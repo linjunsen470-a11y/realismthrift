@@ -1,4 +1,4 @@
-export {};
+import type { MeasurementChoice } from "@/lib/google-consent";
 
 interface FacebookPixel {
   (...args: unknown[]): void;
@@ -25,5 +25,7 @@ declare global {
     __rtCaptureMetaClick?: () => string | undefined;
     /** Session-scoped Google click IDs captured for inquiry attribution; never sent to GA4 events. */
     __rtGoogleClickIds?: { gclid?: string; gbraid?: string; wbraid?: string };
+    /** Current-document choice when localStorage cannot save it. */
+    __rtGoogleMeasurementChoice?: MeasurementChoice;
   }
 }

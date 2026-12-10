@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   captureGoogleClickIds,
+  captureInquiryAdClickIds,
   clearGoogleClickIds,
   extractFbclidFromFbc,
   extractInquiryAdClickIds,
@@ -12,7 +13,7 @@ import {
   validateFbclid,
   validateGoogleClickId,
 } from "./ad-click-ids";
-import { isGoogleMeasurementGranted, parseMeasurementChoice } from "./google-consent";
+import { isGoogleMeasurementGranted, parseMeasurementChoice, savedMeasurementChoice, saveMeasurementChoice } from "./google-consent";
 
 function installMockBrowser() {
   const store = new Map<string, string>();
@@ -33,6 +34,8 @@ function installMockBrowser() {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   delete (globalThis as Record<string, unknown>).window;
   delete (globalThis as Record<string, unknown>).sessionStorage;
   delete (globalThis as Record<string, unknown>).document;
@@ -98,6 +101,17 @@ describe("ad click ID validation and migration regex safety", () => {
 });
 
 describe("effective Google measurement consent", () => {
+  it("uses the current choice if a storage write fails and a stale grant is still readable", () => {
+    installMockBrowser();
+    vi.stubGlobal("localStorage", {
+      getItem: () => "granted",
+      setItem: () => { throw new Error("Storage is read-only"); },
+    });
+
+    saveMeasurementChoice("denied");
+    expect(savedMeasurementChoice()).toBe("denied");
+  });
+
   it("matches regional defaults for EEA/UK/CH and honors explicit overrides", () => {
     expect(parseMeasurementChoice("granted")).toBe("granted");
     expect(parseMeasurementChoice("denied")).toBe("denied");
@@ -116,6 +130,22 @@ describe("effective Google measurement consent", () => {
       expect(isGoogleMeasurementGranted("denied", country), String(country)).toBe(false);
     }
   });
+});
+
+it("does not capture Google or Meta click IDs for an inquiry when measurement is off", () => {
+  const { store, mockWindow, mockDocument } = installMockBrowser();
+  const captureMetaClick = vi.fn(() => "fb.1.1700000000000.Meta_Click");
+  Object.assign(mockWindow, { __rtCaptureMetaClick: captureMetaClick });
+  mockWindow.location.search = "?gclid=Google_Click&fbclid=Meta_Click";
+  mockDocument.cookie = "_gcl_aw=GCL.1700000000.Previous_Click";
+  vi.stubGlobal("localStorage", { getItem: () => "granted" });
+  vi.stubEnv("NEXT_PUBLIC_META_ENVIRONMENT", "production");
+  vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "false");
+
+  expect(captureInquiryAdClickIds()).toEqual({});
+  expect(mockWindow.__rtGoogleClickIds).toBeUndefined();
+  expect(store.size).toBe(0);
+  expect(captureMetaClick).not.toHaveBeenCalled();
 });
 
 describe("captureGoogleClickIds", () => {

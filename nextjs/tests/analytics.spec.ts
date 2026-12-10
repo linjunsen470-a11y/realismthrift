@@ -336,6 +336,33 @@ test("a landing gclid survives SPA navigation without writing sessionStorage bef
   expect(declinedPayload.googleMeasurementChoice).toBe("denied");
 });
 
+test("declining measurement still withholds Google click IDs when localStorage is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() { throw new DOMException("Storage is unavailable", "SecurityError"); },
+    });
+  });
+  await page.goto("/contact-us?gclid=Landing_Click");
+  await page.evaluate(() => { document.cookie = "_gcl_aw=GCL.1700000000.Previous_Click; Path=/"; });
+  await page.getByRole("button", { name: "Decline measurement" }).click();
+  expect(await analyticsCommands(page)).toContainEqual([
+    "consent", "update", expect.objectContaining({ ad_storage: "denied", ad_user_data: "denied" }),
+  ]);
+
+  const form = page.locator("form.rt-inquiry-form");
+  await form.getByLabel("Your Name *").fill("Private Analytics Test");
+  await form.getByLabel("Your Email *").fill("private@example.invalid");
+  await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  const submission = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
+  await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
+  const request = await submission;
+  expect((await request.allHeaders()).cookie).toContain("_gcl_aw=GCL.1700000000.Previous_Click");
+  const payload = request.postDataJSON();
+  expect(payload.googleMeasurementChoice).toBe("denied");
+  expect(payload).not.toHaveProperty("gclid");
+  await expect(page.getByRole("heading", { name: "Inquiry Received" })).toBeVisible();
+});
+
 test("a blocked cookie retains the click across SPA query navigation and the inquiry payload", async ({ page, context }) => {
   await page.addInitScript(() => {
     // Model browsers silently refusing document.cookie writes, without changing production settings.

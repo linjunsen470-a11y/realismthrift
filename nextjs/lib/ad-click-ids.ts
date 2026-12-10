@@ -1,4 +1,5 @@
 import { savedMeasurementChoice, type MeasurementChoice } from "./google-consent";
+import { captureMetaFbc, isMetaMeasurementEnabled } from "./meta-pixel";
 
 export type GoogleClickIds = {
   gclid?: string;
@@ -204,6 +205,17 @@ export function captureGoogleClickIds(options?: {
   }
 
   return next;
+}
+
+export function captureInquiryAdClickIds() {
+  if (!isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.NEXT_PUBLIC_META_ENVIRONMENT)) return {};
+
+  const googleMeasurementChoice = savedMeasurementChoice();
+  return {
+    googleMeasurementChoice,
+    ...captureGoogleClickIds({ consentChoice: googleMeasurementChoice }),
+    metaFbc: captureMetaFbc(),
+  };
 }
 
 /**

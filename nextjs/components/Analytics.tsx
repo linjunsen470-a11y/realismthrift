@@ -8,7 +8,7 @@ import { isUtilityPath } from "./SiteChrome";
 import { captureGoogleClickIds, clearGoogleClickIds } from "@/lib/ad-click-ids";
 import { recordGoogleAdsLeadConversion, resolveGoogleAdsConversionLabel, resolveGoogleAdsId } from "@/lib/google-ads";
 import { campaignParameters, googlePageLocation } from "@/lib/analytics-campaign";
-import { measurementConsent, optInRegions, savedMeasurementChoice, type MeasurementChoice } from "@/lib/google-consent";
+import { measurementConsent, optInRegions, savedMeasurementChoice, saveMeasurementChoice, type MeasurementChoice } from "@/lib/google-consent";
 import { splitLocale } from "@/lib/i18n/routing";
 
 const isAnalyticsEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.NEXT_PUBLIC_META_ENVIRONMENT);
@@ -145,9 +145,9 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
                 <button key={value} type="button" aria-pressed={choice === value}
                   className="rounded border border-current px-4 py-2 font-semibold aria-pressed:bg-black aria-pressed:text-white"
                   onClick={() => {
+                    saveMeasurementChoice(value);
                     window.gtag?.("consent", "update", measurementConsent(value));
                     setChoice(value);
-                    try { localStorage.setItem("rt-google-measurement", value); } catch { /* Current page still honors the choice. */ }
                     if (value === "denied") clearGoogleClickIds();
                     else captureGoogleClickIds({ consentChoice: "granted" });
                   }}>

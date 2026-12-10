@@ -10,7 +10,7 @@
 - 未配置 `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` 时，保持现有 GA4 `generate_lead` 导入路径不变，避免重复计数。在 Vercel Production 启用该变量前，须先核对隐私说明并在 Google Ads 后台接受增强型转化条款；先将原生网站转化设为**次要操作（Secondary）**核对诊断接收，确认正常后再逐个切换在投广告系列目标，并核查自定义目标（自定义目标里的次要操作仍可能参与出价，仅降级 GA4 操作不足以防止双计）。
 - 当访客在页脚或横幅中显式拒绝 Google 测量时，不设置 `user_data`，但保留符合 Consent Mode v2 的无 Cookie 转化建模信号。
 
-Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国和瑞士的 `analytics_storage`、`ad_storage`、`ad_user_data` 默认拒绝，其他地区默认允许。所有地区均关闭个性化广告和 Google Signals。首次访问可允许或拒绝 Google 测量，之后可从各语言页脚更改。选择立即生效，保存在当前来源的 localStorage，下次加载时先恢复选择，再配置两个目标。广告存储被拒绝时采用数据遮盖，并为同域链接启用 Google 的 URL passthrough。[Google 同意模式说明](https://developers.google.com/tag-platform/security/guides/consent)
+Google Consent Mode v2 按访问地区应用默认值。欧洲经济区、英国和瑞士的 `analytics_storage`、`ad_storage`、`ad_user_data` 默认拒绝，其他地区默认允许。所有地区均关闭个性化广告和 Google Signals。首次访问可允许或拒绝 Google 测量，之后可从各语言页脚更改。选择立即生效，保存在当前来源的 localStorage，下次加载时先恢复选择，再配置两个目标。`localStorage` 写入失败时，在当前文档内保留并尊重该选择，包括站内单页导航和提交询盘。广告存储被拒绝时采用数据遮盖，并为同域链接启用 Google 的 URL passthrough。[Google 同意模式说明](https://developers.google.com/tag-platform/security/guides/consent)
 
 2026-11-18 在本次修复部署前读取正式站联系页的公开追踪脚本，已确认其中同时包含 `G-854G1RXBJM` 和 `AW-18518055702`。成功询盘沿用 GA4 的 `generate_lead` 导入路径。广告后台仍有三项待有权限的账号核对：
 
@@ -130,7 +130,7 @@ Pixel 的内联初始化代码先检查当前落地 URL 的 `fbclid`，再加载
 
 | 变量 | 行为 |
 | --- | --- |
-| `NEXT_PUBLIC_ANALYTICS_ENABLED` | `false` 同时关闭 GA4、Google Ads、Meta Pixel 和 CAPI。 |
+| `NEXT_PUBLIC_ANALYTICS_ENABLED` | `false` 同时关闭 GA4、Google Ads、Meta Pixel、CAPI 和询盘广告点击标识的采集与保存。 |
 | `NEXT_PUBLIC_GOOGLE_ADS_ID` | Google Ads 基础标签 ID；默认 `AW-18518055702`，自动化测试使用测试 ID。 |
 | `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` | 可选的 Google Ads 原生网站 Lead 转化标签（`AW-XXXX/` 后的部分）。配置后启用增强型转化和原生 `conversion` 事件；留空保持仅 GA4 导入。 |
 | `NEXT_PUBLIC_GA_ID` | GA4 Web 测量 ID，留空使用 `G-854G1RXBJM`。关键事件标记与计数方式在 GA4 后台维护。 |

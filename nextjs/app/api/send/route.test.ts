@@ -87,6 +87,8 @@ function inquiryRequest(body: unknown, ip = nextIp()) {
 
 describe("POST /api/send Meta Lead", () => {
   beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "true");
     vi.spyOn(console, "info").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.createInquiry.mockReset();
@@ -349,6 +351,29 @@ describe("POST /api/send Meta Lead", () => {
     expect(mocks.saveInquiryClickIds).toHaveBeenCalledExactlyOnceWith("inquiry-db-id-should-not-leak", {
       gclid: "EEA_Granted_Gclid",
     });
+  });
+
+  it("saves the inquiry without collecting body or cookie click IDs when measurement is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "false");
+    mocks.sendMetaCapiLead.mockResolvedValue({ status: "skipped", reason: "disabled" });
+    const request = inquiryRequest({
+      ...inquiryBody,
+      googleMeasurementChoice: "granted",
+      gclid: "Body_Google_Click",
+      fbclid: "Body_Meta_Click",
+      metaFbc: "fb.1.1700000000000.Body_Meta_Click",
+    });
+    request.headers.set("Cookie", "_gcl_aw=GCL.1700000000.Cookie_Google_Click; _fbc=fb.1.1700000000000.Cookie_Meta_Click; _fbp=fb.1.1700000000000.123456");
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    expect(mocks.createInquiry).toHaveBeenCalledTimes(1);
+    expect(mocks.after).toHaveBeenCalledTimes(1);
+    expect(mocks.saveInquiryClickIds).not.toHaveBeenCalled();
+    const capiInput = mocks.sendMetaCapiLead.mock.calls[0][0];
+    expect(capiInput).not.toHaveProperty("fbc");
+    expect(capiInput).not.toHaveProperty("fbp");
   });
 
   it("skips click ID persistence when absent or on duplicate submissions, and isolates storage errors", async () => {

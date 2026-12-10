@@ -9,6 +9,7 @@ import { extractInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { isGoogleMeasurementGranted, parseMeasurementChoice } from "@/lib/google-consent";
 import { hashMetaEmail, hashMetaPhone, metaCapiCookies, sendMetaCapiLead, type MetaCapiLeadResult } from "@/lib/meta-capi";
 import { finishMetaCapiLog, recordMetaCapiSkip, startMetaCapiLog } from "@/lib/meta-capi-log";
+import { isMetaMeasurementEnabled } from "@/lib/meta-pixel";
 
 export const preferredRegion = "sin1";
 
@@ -253,16 +254,18 @@ export async function POST(request: Request) {
   if (!created) {
     await persistMetaCapiLog(() => recordMetaCapiSkip(logContext, "duplicate_submission"));
   } else {
-    const cookieHeader = request.headers.get("cookie");
+    const measurementEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.VERCEL_ENV);
+    const cookieHeader = measurementEnabled ? request.headers.get("cookie") : null;
     const requestRecord = body as Record<string, unknown>;
-    const capiCookies = metaCapiCookies(cookieHeader, requestRecord.metaFbc);
-    const googleConsentGranted = isGoogleMeasurementGranted(
-      parseMeasurementChoice(requestRecord.googleMeasurementChoice),
-      request.headers.get("x-vercel-ip-country"),
-    );
-    const adClickIds = extractInquiryAdClickIds(body, cookieHeader, capiCookies.fbc, {
-      googleConsentGranted,
-    });
+    const capiCookies = measurementEnabled ? metaCapiCookies(cookieHeader, requestRecord.metaFbc) : {};
+    const adClickIds = measurementEnabled
+      ? extractInquiryAdClickIds(body, cookieHeader, capiCookies.fbc, {
+        googleConsentGranted: isGoogleMeasurementGranted(
+          parseMeasurementChoice(requestRecord.googleMeasurementChoice),
+          request.headers.get("x-vercel-ip-country"),
+        ),
+      })
+      : {};
     await Promise.all([
       persistMetaCapiLog(() => startMetaCapiLog(logContext)),
       ...(Object.keys(adClickIds).length > 0

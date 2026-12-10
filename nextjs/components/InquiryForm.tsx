@@ -10,9 +10,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { trackEvent, trackGoogleAdsLead, trackMetaLead } from "./Analytics";
-import { captureGoogleClickIds } from "@/lib/ad-click-ids";
-import { savedMeasurementChoice } from "@/lib/google-consent";
-import { captureMetaFbc } from "@/lib/meta-pixel";
+import { captureInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { localePath, type Locale } from "@/lib/i18n/routing";
 import { createTranslator, type Messages } from "@/lib/i18n/translate";
 
@@ -82,15 +80,11 @@ export function InquiryForm({
         };
       }
 
-      const googleMeasurementChoice = savedMeasurementChoice();
-      const googleClickIds = captureGoogleClickIds({ consentChoice: googleMeasurementChoice });
       const payload = {
         ...formValues,
         submissionId: submissionAttemptRef.current.id,
         sourcePath: window.location.pathname,
-        metaFbc: captureMetaFbc(),
-        googleMeasurementChoice,
-        ...googleClickIds,
+        ...captureInquiryAdClickIds(),
       };
 
       const response = await fetch("/api/send", {
