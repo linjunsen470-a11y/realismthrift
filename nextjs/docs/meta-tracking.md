@@ -1,6 +1,14 @@
-# GA4、Google Ads、Meta Pixel 与 Conversions API
+# GA4、Google Ads、Meta 与 TikTok 广告测量
 
-本说明维护网站询盘的当前测量配置，更新于 2026-12-11。适用于产品页、网站表单与联系入口点击。
+本说明维护网站询盘的当前测量配置，更新于 2026-12-18。适用于产品页、网站表单与联系入口点击。
+
+## TikTok Pixel 和 Events API
+
+- 仅在生产环境的公共页面加载 Pixel。首次加载调用一次 `ttq.page()`，之后由 [TikTok 的单页应用支持](https://ads.tiktok.com/help/article/about-single-page-application-pageview-measurement-for-tiktok-pixel)记录站内 URL 变化。邮件偏好、内部工具和授权页不加载 Pixel。
+- 询盘入库后，浏览器收到成功响应才发送 [`Lead`](https://ads.tiktok.com/resources/help/article/how-to-adopt-tiktoks-updated-standard-events)。服务端仅在 `created: true` 时通过独立的 `after()` 任务发送同名事件，双方共用询盘 UUID 作为 [`event_id` 去重参数](https://ads.tiktok.com/help/article/event-deduplication?lang=en)。页面浏览不走服务端。
+- 服务端只发送事件信息、去除查询串和片段的表单页面地址，以及可用的 IP、浏览器 User-Agent 和经过格式校验的现有 `_ttp`、`ttclid` Cookie。不会发送表单字段或邮箱、电话散列。浏览器手动 Lead 只传事件 ID。Pixel 的自动采集由 TikTok 后台配置管理，变更前应复核隐私告知。现有 Google 测量选择只控制 Google。
+- [Events API](https://github.com/tiktok/gtm-template-eapi/blob/main/template.tpl) 单次投递限时 4 秒，无自动重试。HTTP 成功且响应 `code` 为 0 才视为接收。失败仅记录固定提示和可用的数字状态码，不影响询盘和邮件任务。
+- 修改环境变量后需重新构建部署。Playwright 使用测试 Pixel ID 并拦截外部脚本。发布后用 TikTok Pixel Helper 和事件管理工具核对真实访问、询盘和去重结果，避免在事件生成器中重复绑定同一个表单。
 
 ## Google Ads 基础标签与原生增强型转化
 
@@ -130,11 +138,13 @@ Pixel 的内联初始化代码先检查当前落地 URL 的 `fbclid`，再加载
 
 | 变量 | 行为 |
 | --- | --- |
-| `NEXT_PUBLIC_ANALYTICS_ENABLED` | `false` 同时关闭 GA4、Google Ads、Meta Pixel、CAPI 和询盘广告点击标识的采集与保存。 |
+| `NEXT_PUBLIC_ANALYTICS_ENABLED` | `false` 同时关闭 GA4、Google Ads、Meta、TikTok 和询盘广告点击标识的采集与保存。 |
 | `NEXT_PUBLIC_GOOGLE_ADS_ID` | Google Ads 基础标签 ID；默认 `AW-18518055702`，自动化测试使用测试 ID。 |
 | `NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL` | 可选的 Google Ads 原生网站 Lead 转化标签（`AW-XXXX/` 后的部分）。配置后启用增强型转化和原生 `conversion` 事件；留空保持仅 GA4 导入。 |
 | `NEXT_PUBLIC_GA_ID` | GA4 Web 测量 ID，留空使用 `G-854G1RXBJM`。关键事件标记与计数方式在 GA4 后台维护。 |
-| `VERCEL_ENV` | 仅 `production` 启用 GA4、Google Ads 和 Meta，Vercel 自动设置；本地和 Preview 默认关闭。 |
+| `VERCEL_ENV` | 仅 `production` 启用 GA4、Google Ads、Meta 和 TikTok。Vercel 自动设置，本地和 Preview 默认关闭。 |
+| `NEXT_PUBLIC_TIKTOK_PIXEL_ID` | TikTok Pixel ID，生产值为 `DCIFKQBC77U9SFP4FR80`。缺失或格式无效时关闭 TikTok 两端上报。 |
+| `TIKTOK_EVENTS_API_ACCESS_TOKEN` | 仅限 Production 的服务端 Secret。缺失时跳过 TikTok 服务端上报，浏览器 Pixel 仍可运行。 |
 | `NEXT_PUBLIC_META_ENVIRONMENT` | 由 `next.config.ts` 从构建时的 `VERCEL_ENV` 派生，确保浏览器环境隔离；无需单独配置。 |
 | `NEXT_PUBLIC_FB_PIXEL_ID` | 数字格式的 Pixel ID；空值回退到生产 ID，无效值禁用 Pixel。环境隔离仍然适用。 |
 | `META_CAPI_ACCESS_TOKEN` | 仅服务端读取的生产密钥。缺失时跳过 CAPI，询盘仍成功。 |

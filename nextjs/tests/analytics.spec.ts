@@ -14,6 +14,10 @@ async function metaCommands(page: Page) {
   return page.evaluate(() => (window.fbq?.queue ?? []).map(command => Array.from(command as ArrayLike<unknown>)));
 }
 
+async function tikTokCommands(page: Page) {
+  return page.evaluate(() => Array.isArray(window.ttq) ? Array.from(window.ttq) : []);
+}
+
 async function metaPageViews(page: Page) {
   return (await metaCommands(page)).filter(command => command[0] === "track" && command[1] === "PageView");
 }
@@ -27,7 +31,11 @@ async function metaContentViews(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  // Exercise our real bootstrap and navigation without polluting production GA4 or Meta.
+  // Exercise our real bootstrap and navigation without sending live events.
+  await page.route("https://analytics.tiktok.com/**", route => route.fulfill({
+    contentType: "application/javascript",
+    body: "/* TikTok transport intercepted. */",
+  }));
   await page.route("https://www.googletagmanager.com/**", route => route.fulfill({
     contentType: "application/javascript",
     body: "/* GA4 transport intercepted by the regression test. */",
@@ -54,10 +62,14 @@ function documentHead(html: string) {
 
 test("first visit and client navigation record page views with basic analytics enabled", async ({ page, isMobile }) => {
   const pixelScript = page.waitForRequest("https://connect.facebook.net/**");
+  const tikTokScript = page.waitForRequest("https://analytics.tiktok.com/i18n/pixel/events.js?**");
   const response = await page.goto("/?email=private%40example.invalid");
   const html = await response?.text() ?? "";
   const head = documentHead(html);
   expect(head).toContain('id="meta-pixel"');
+  expect(head).toContain('id="tiktok-pixel"');
+  expect((await tikTokScript).url()).toBe("https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=TEST0000000000000000&lib=ttq");
+  expect(await tikTokCommands(page)).toEqual([["page"]]);
   expect(head).toContain("https://connect.facebook.net/en_US/fbevents.js");
   expect(head).toContain("fbq('init', '1661409812003549')");
   expect(head).toContain("fbq('track', 'PageView')");
@@ -65,6 +77,9 @@ test("first visit and client navigation record page views with basic analytics e
   expect(head).not.toContain("__next_s");
   await pixelScript;
   const csp = response?.headers()["content-security-policy"] ?? "";
+  for (const directive of ["script-src", "connect-src", "img-src"]) {
+    expect(cspDirective(csp, directive)).toContain("https://analytics.tiktok.com");
+  }
   expect(cspDirective(csp, "script-src")).toContain("https://connect.facebook.net");
   expect(cspDirective(csp, "img-src")).toContain("https://www.facebook.com");
   expect(cspDirective(csp, "connect-src")).toContain("https://www.facebook.com");
@@ -131,6 +146,8 @@ test("first visit and client navigation record page views with basic analytics e
   expect((await pageViews(page))[2][2]).toMatchObject({ page_path: "/" });
   expect((await analyticsCommands(page)).filter(command => command[0] === "config").map(command => command[1])).toEqual([configuration?.[1], adsId]);
   expect((await metaCommands(page)).filter(command => command[0] === "init")).toHaveLength(1);
+  // TikTok observes history changes itself. Do not enqueue a second manual page().
+  expect(await tikTokCommands(page)).toEqual([["page"]]);
   expect(await metaContentViews(page)).toHaveLength(0);
 });
 
@@ -208,6 +225,8 @@ test("email preference pages do not initialize analytics", async ({ page }) => {
   const response = await page.goto("/email-preferences/resubscribe?token=private-token");
   const html = await response?.text() ?? "";
   expect(html).not.toContain("fbq(");
+  expect(html).not.toContain("analytics.tiktok.com");
+  expect(await tikTokCommands(page)).toEqual([]);
   expect(html).not.toContain("connect.facebook.net");
   expect(html).not.toContain("fbevents");
   expect(html).not.toContain("facebook.com/tr");
@@ -221,6 +240,7 @@ test("email preference pages do not initialize analytics", async ({ page }) => {
 test("privacy policy discloses the Meta Pixel and does not deny using it", async ({ page }) => {
   await page.goto("/privacy-policy");
   await expect(page.getByRole("heading", { name: "Analytics and Advertising Measurement" })).toBeVisible();
+  await expect(page.getByText(/We use the TikTok Pixel/)).toBeVisible();
   const text = await page.locator("main").innerText();
   expect(text).toContain("Meta Pixel");
   expect(text).toContain("PageView");
@@ -393,7 +413,7 @@ test("a blocked cookie retains the click across SPA query navigation and the inq
   expect(JSON.stringify(await analyticsCommands(page))).not.toContain("Spa_Real-Click");
 });
 
-test("only a successful inquiry records one Meta Lead", async ({ page }) => {
+test("only a successful inquiry records one Meta and TikTok Lead with the same ID", async ({ page }) => {
   const submissionIds: string[] = [];
   page.on("request", request => {
     if (new URL(request.url()).pathname === "/api/send" && request.method() === "POST") {
@@ -423,6 +443,7 @@ test("only a successful inquiry records one Meta Lead", async ({ page }) => {
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   await expect(form.getByRole("alert")).toContainText("Network error");
   expect(await metaLeads(page)).toHaveLength(0);
+  expect(await tikTokCommands(page)).toEqual([["page"]]);
 
   await page.unroute("**/api/send");
   await page.route("**/api/send", route => route.fulfill({
@@ -446,6 +467,7 @@ test("only a successful inquiry records one Meta Lead", async ({ page }) => {
   expect(submissionIds).toHaveLength(3);
   expect(new Set(submissionIds).size).toBe(1);
   expect(leads[0][3]).toEqual({ eventID: submissionIds[0] });
+  expect(await tikTokCommands(page)).toEqual([["page"], ["track", "Lead", {}, { event_id: submissionIds[0] }]]);
   const serialized = JSON.stringify(await metaCommands(page));
   for (const privateValue of ["Private Analytics Test", "private@example.invalid", "08031234567", "Call me about a private order"]) {
     expect(serialized).not.toContain(privateValue);

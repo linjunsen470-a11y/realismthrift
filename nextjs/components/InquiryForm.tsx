@@ -9,7 +9,7 @@ import {
   MessageCircle,
   TriangleAlert,
 } from "lucide-react";
-import { trackEvent, trackGoogleAdsLead, trackMetaLead } from "./Analytics";
+import { trackEvent, trackGoogleAdsLead, trackMetaLead, trackTikTokLead } from "./Analytics";
 import { captureInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { localePath, type Locale } from "@/lib/i18n/routing";
 import { createTranslator, type Messages } from "@/lib/i18n/translate";
@@ -137,6 +137,7 @@ export function InquiryForm({
         } catch {
           // A pixel failure must not turn an accepted inquiry into a displayed error.
         }
+        trackTikTokLead(eventId);
         try {
           void trackGoogleAdsLead({
             eventId,

@@ -3,8 +3,9 @@
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { captureMetaFbc, isMetaMeasurementEnabled, metaLeadEventOptions, metaLeadParams, metaPixelBaseCode, metaPixelNoscriptSrc, resolveFacebookPixelId } from "@/lib/meta-pixel";
+import { captureMetaFbc, isMetaEventId, isMetaMeasurementEnabled, metaLeadEventOptions, metaLeadParams, metaPixelBaseCode, metaPixelNoscriptSrc, resolveFacebookPixelId } from "@/lib/meta-pixel";
 import { isUtilityPath } from "./SiteChrome";
+import { resolveTikTokPixelId, tikTokPixelBaseCode } from "@/lib/tiktok-pixel";
 import { captureGoogleClickIds, clearGoogleClickIds } from "@/lib/ad-click-ids";
 import { recordGoogleAdsLeadConversion, resolveGoogleAdsConversionLabel, resolveGoogleAdsId } from "@/lib/google-ads";
 import { campaignParameters, googlePageLocation } from "@/lib/analytics-campaign";
@@ -16,6 +17,7 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-854G1RXBJM";
 const GOOGLE_ADS_ID = resolveGoogleAdsId(process.env.NEXT_PUBLIC_GOOGLE_ADS_ID);
 const GOOGLE_ADS_LEAD_LABEL = resolveGoogleAdsConversionLabel(process.env.NEXT_PUBLIC_GOOGLE_ADS_LEAD_LABEL);
 const FB_PIXEL_ID = resolveFacebookPixelId(process.env.NEXT_PUBLIC_FB_PIXEL_ID);
+const TIKTOK_PIXEL_ID = resolveTikTokPixelId(process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID);
 const productPageNames: Readonly<Record<string, string | undefined>> = {
   "/used-brand-clothes": "Used Brand Clothes",
   "/used-brand-shoes": "Used Brand Shoes",
@@ -53,6 +55,28 @@ export function MetaPixelHead() {
       </noscript>
     </>
   );
+}
+
+export function TikTokPixelHead() {
+  const pathname = usePathname();
+  if (!isAnalyticsEnabled || !TIKTOK_PIXEL_ID || isUtilityPath(pathname)) return null;
+  return <script id="tiktok-pixel" dangerouslySetInnerHTML={{ __html: tikTokPixelBaseCode(TIKTOK_PIXEL_ID) }} />;
+}
+
+declare global {
+  interface Window {
+    ttq?: { track: (event: "Lead", properties: Record<string, never>, options: { event_id: string }) => void };
+  }
+}
+
+export function trackTikTokLead(eventId?: string) {
+  if (typeof window === "undefined" || !isAnalyticsEnabled || !TIKTOK_PIXEL_ID || isUtilityPath(window.location.pathname)) return;
+  if (!eventId || !isMetaEventId(eventId)) return;
+  try {
+    window.ttq?.track("Lead", {}, { event_id: eventId.trim() });
+  } catch {
+    // A blocked or broken SDK cannot change the result of a saved inquiry.
+  }
 }
 
 type ConsentCopy = { title: string; description: string; allow: string; decline: string };

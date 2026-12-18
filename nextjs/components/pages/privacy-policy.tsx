@@ -66,7 +66,7 @@ export default function PrivacyPolicyPage({
             </h1>
             <p className="text-white/60 text-lg leading-relaxed">
               {t(
-                "Last updated: December 1, 2026. This policy explains how we protect your personal data in our global wholesale operations.",
+                "Last updated: December 18, 2026. This policy explains how we protect your personal data in our global wholesale operations.",
               )}
             </p>
           </div>
@@ -229,6 +229,10 @@ export default function PrivacyPolicyPage({
                 </p>
                 <p>
                   {t("The Meta Pixel records visits to product pages and clicks on our sales WhatsApp, email, or phone links to measure interest and contact intent.")}
+                </p>
+
+                <p>
+                  {t("We use the TikTok Pixel to measure visits to public pages. When we save an inquiry, the browser and our server send TikTok the same event ID so it can count the inquiry once. TikTok may receive the page URL, IP address, browser information, cookies and ad click identifiers. Our server does not send TikTok your contact details or message.")}
                 </p>
 
                 <h2>{t("6. Your Rights")}</h2>

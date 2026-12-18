@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { technicalIp, technicalUserAgent } from "./measurement-client";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { isMetaEventId, isMetaMeasurementEnabled, metaLeadParams, resolveFacebookPixelId } from "./meta-pixel";
 
@@ -157,29 +158,6 @@ export function metaCapiCookies(cookieHeader: string | null, fallbackFbc?: unkno
 
 export function metaCapiEventsUrl(pixelId: string): string {
   return `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events`;
-}
-
-function technicalIp(value: string | undefined): string | undefined {
-  const ip = (value ?? "").trim();
-  if (!ip || ip.toLowerCase() === "unknown" || ip.length > 64) return undefined;
-  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
-    return ip.split(".").every((part) => Number(part) <= 255) ? ip : undefined;
-  }
-  if (ip.includes(":") && /^[0-9a-f:.]+$/i.test(ip)) return ip;
-  return undefined;
-}
-
-function technicalUserAgent(value: string | undefined): string | undefined {
-  // Drop ASCII controls. Stop before 512 code units so a surrogate pair is not split.
-  let userAgent = "";
-  for (const char of value ?? "") {
-    if (userAgent.length + char.length > 512) break;
-    const code = char.codePointAt(0) ?? 0;
-    userAgent += code <= 31 || code === 127 ? " " : char;
-  }
-  userAgent = userAgent.trim();
-  if (!userAgent || userAgent.includes("@")) return undefined;
-  return userAgent;
 }
 
 /** Keeps an http(s) page address and drops query, hash, and credentials so contact data cannot ride along. */

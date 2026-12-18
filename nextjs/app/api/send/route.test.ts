@@ -89,6 +89,7 @@ describe("POST /api/send Meta Lead", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_ANALYTICS_ENABLED", "true");
+    vi.stubEnv("TIKTOK_EVENTS_API_ACCESS_TOKEN", "");
     vi.spyOn(console, "info").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.createInquiry.mockReset();
@@ -106,7 +107,36 @@ describe("POST /api/send Meta Lead", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it("sends one TikTok Lead after the response, only for the first saved submission", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TIKTOK_PIXEL_ID", "TEST0000000000000000");
+    vi.stubEnv("TIKTOK_EVENTS_API_ACCESS_TOKEN", "test-token");
+    vi.stubEnv("APP_URL", "https://www.realismthrift.com");
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ code: 0 }));
+    vi.stubGlobal("fetch", transport);
+    const request = inquiryRequest(inquiryBody, "203.0.113.8");
+    request.headers.set("cookie", "_ttp=browser-1; ttclid=click_1; sid=private");
+    const response = await POST(request);
+    expect(transport).not.toHaveBeenCalled();
+    mocks.createInquiry.mockResolvedValueOnce({ id: "duplicate", created: false });
+    await POST(inquiryRequest(inquiryBody));
+    await Promise.all(mocks.after.mock.calls.map(([work]) => work()));
+    expect(transport).toHaveBeenCalledTimes(1);
+    const [url, init] = transport.mock.calls[0];
+    expect(url).toBe("https://business-api.tiktok.com/open_api/v1.3/event/track/");
+    expect(init?.headers).toMatchObject({ "Access-Token": "test-token" });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      event_source: "web",
+      event_source_id: "TEST0000000000000000",
+      data: [{
+        event: "Lead", event_id: (await response.json()).event_id, event_time: expect.any(Number),
+        page: { url: "https://www.realismthrift.com/contact-us" },
+        user: { ip: "203.0.113.8", user_agent: request.headers.get("user-agent"), ttp: "browser-1", ttclid: "click_1" },
+      }],
+    });
   });
 
   it("blocks preview submissions before writing or scheduling any delivery", async () => {

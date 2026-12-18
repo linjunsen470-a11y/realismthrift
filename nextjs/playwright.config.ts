@@ -22,7 +22,7 @@ export default defineConfig({
     video: "retain-on-failure",
     // Smoke browsers must not deliver PageView or Lead hits to the production pixel.
     launchOptions: {
-      args: ["--host-resolver-rules=MAP connect.facebook.net 127.0.0.1, MAP www.facebook.com 127.0.0.1"],
+      args: ["--host-resolver-rules=MAP connect.facebook.net 127.0.0.1, MAP www.facebook.com 127.0.0.1, MAP *.tiktok.com 127.0.0.1"],
     },
   },
   projects: [
@@ -54,6 +54,8 @@ export default defineConfig({
           NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID || "G-TEST000001",
           NEXT_PUBLIC_GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "AW-000000001",
           NEXT_PUBLIC_FB_PIXEL_ID: process.env.NEXT_PUBLIC_FB_PIXEL_ID || "1661409812003549",
+          NEXT_PUBLIC_TIKTOK_PIXEL_ID: "TEST0000000000000000",
+          TIKTOK_EVENTS_API_ACCESS_TOKEN: "",
         },
       },
 });

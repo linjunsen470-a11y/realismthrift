@@ -25,7 +25,7 @@ it("lists each published translation with reciprocal alternates and its own publ
       expect(entry?.alternates?.languages).toEqual(languageAlternates(path));
       if (path === "/privacy-policy")
         expect(entry?.lastModified).toEqual(
-          new Date("2026-12-01"),
+          new Date("2026-12-18"),
         );
     }
   }

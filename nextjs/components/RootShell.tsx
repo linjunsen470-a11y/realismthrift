@@ -7,7 +7,7 @@ import "@/app/globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SanityLive } from "@/lib/sanity/live";
-import Analytics, { MetaPixelHead } from "@/components/Analytics";
+import Analytics, { MetaPixelHead, TikTokPixelHead } from "@/components/Analytics";
 import SiteChrome from "@/components/SiteChrome";
 import { StatusPageProvider } from "@/components/StatusPageContext";
 import { siteHeader, siteFooter } from "@/data/siteData";
@@ -102,6 +102,7 @@ export default async function RootShell({
     >
       <head>
         <MetaPixelHead />
+        <TikTokPixelHead />
       </head>
       <body className="antialiased font-sans bg-white text-[#333]">
         <a className="rt-skip-link" href="#main-content">

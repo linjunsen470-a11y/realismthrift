@@ -10,6 +10,7 @@ import { isGoogleMeasurementGranted, parseMeasurementChoice } from "@/lib/google
 import { hashMetaEmail, hashMetaPhone, metaCapiCookies, sendMetaCapiLead, type MetaCapiLeadResult } from "@/lib/meta-capi";
 import { finishMetaCapiLog, recordMetaCapiSkip, startMetaCapiLog } from "@/lib/meta-capi-log";
 import { isMetaMeasurementEnabled } from "@/lib/meta-pixel";
+import { sendTikTokLead } from "@/lib/tiktok-events";
 
 export const preferredRegion = "sin1";
 
@@ -256,6 +257,12 @@ export async function POST(request: Request) {
   } else {
     const measurementEnabled = isMetaMeasurementEnabled(process.env.NEXT_PUBLIC_ANALYTICS_ENABLED, process.env.VERCEL_ENV);
     const cookieHeader = measurementEnabled ? request.headers.get("cookie") : null;
+    const pageUrl = measurementPageUrl(parsed.data.sourcePath);
+    if (measurementEnabled && pageUrl && process.env.TIKTOK_EVENTS_API_ACCESS_TOKEN) {
+      const eventTime = Math.floor(Date.now() / 1000);
+      const userAgent = request.headers.get("user-agent");
+      after(() => sendTikTokLead({ eventId, eventTime, pageUrl, clientIp, userAgent, cookieHeader }));
+    }
     const requestRecord = body as Record<string, unknown>;
     const capiCookies = measurementEnabled ? metaCapiCookies(cookieHeader, requestRecord.metaFbc) : {};
     const adClickIds = measurementEnabled
@@ -280,7 +287,7 @@ export async function POST(request: Request) {
         emailHash: hashMetaEmail(parsed.data.email),
         phoneHash: hashMetaPhone(parsed.data.whatsapp),
         productInterest: parsed.data.product,
-        eventSourceUrl: measurementPageUrl(parsed.data.sourcePath),
+        eventSourceUrl: pageUrl,
         clientIpAddress: clientIp === "unknown" ? undefined : clientIp,
         clientUserAgent: request.headers.get("user-agent") ?? undefined,
         // Read the optional measurement fallback separately; validation/storage ignores it.

@@ -97,7 +97,7 @@ const staticPages: StaticPageConfig[] = [
   },
   {
     path: "/privacy-policy",
-    lastModified: "2026-12-01",
+    lastModified: "2026-12-18",
     changeFrequency: "yearly",
     priority: 0.3,
   },

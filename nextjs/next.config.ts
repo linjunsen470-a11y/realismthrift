@@ -5,6 +5,7 @@ import type {NextConfig} from 'next';
  * - Next.js hydration / inline boot scripts
  * - GA4 and Google Ads (shared Google tag)
  * - Meta Pixel (fbevents.js + www.facebook.com/tr)
+ * - TikTok Pixel (SDK and measurement requests)
  * - Sanity CDN images + draft/live API
  * - Google Maps embed on contact page
  *
@@ -19,6 +20,7 @@ const scriptSources = [
   'https://www.google.com',
   'https://www.google-analytics.com',
   'https://connect.facebook.net',
+  'https://analytics.tiktok.com',
 ];
 
 // Google country endpoints for the sales markets listed on the contact page.
@@ -48,6 +50,7 @@ const contentSecurityPolicy = [
     'https://*.g.doubleclick.net',
     'https://pagead2.googlesyndication.com',
     'https://www.facebook.com',
+    'https://analytics.tiktok.com',
     'https://*.google.com',
     ...regionalGoogleSources,
     'https://*.googleapis.com',
@@ -70,6 +73,7 @@ const contentSecurityPolicy = [
     'https://*.analytics.google.com',
     'https://connect.facebook.net',
     'https://www.facebook.com',
+    'https://analytics.tiktok.com',
     'https://cdn.sanity.io',
     'https://*.api.sanity.io',
     'https://*.sanity.io',
