@@ -68,8 +68,6 @@ terminals/
 /nextjs/.build-log.txt
 nextjs/supabase/.temp/
 
-# Cloud Run Jobs local staging and secret scratch files
-nextjs/outreach/dist/
-nextjs/outreach/*.local.yaml
+# Local secrets and temporary files
 *.key
 *.tmp

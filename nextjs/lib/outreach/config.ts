@@ -1,19 +1,10 @@
 export const OUTREACH_ORIGIN = "https://www.realismthrift.com";
-export const OUTREACH_SENDER = "jason@realismthriftglobal.com";
 export const CONSENT_TEXT = "I'd like to receive wholesale product updates from RealismThrift. I can unsubscribe at any time.";
-export const DAILY_MARKETING_LIMIT = 150;
-export const OUTREACH_SERVER_VERSION = "1.7.1";
 
 export class OutreachError extends Error {
   constructor(public code: string, public status = 503, public details?: Record<string, unknown>) {
     super(code);
     this.name = "OutreachError";
-  }
-}
-
-export class GmailError extends OutreachError {
-  constructor(public httpStatus: number, public stage: "oauth_token" | "gmail_api" = "gmail_api") {
-    super("gmail_request_failed", 502);
   }
 }
 
@@ -32,10 +23,6 @@ export function outreachOrigin() {
   return parsed.origin;
 }
 
-export function sendingEnabled() {
-  return process.env.OUTREACH_SENDING_ENABLED === "true";
-}
-
 export function isAllowedFormOrigin(request: Request) {
   return request.headers.get("origin") === outreachOrigin();
 }
@@ -45,6 +32,5 @@ export function logOutreachError(operation: string, error: unknown) {
   console.error("Outreach operation failed", {
     operation,
     code: error instanceof OutreachError ? error.code : "provider_error",
-    ...(error instanceof GmailError ? { httpStatus: error.httpStatus, stage: error.stage } : {}),
   });
 }

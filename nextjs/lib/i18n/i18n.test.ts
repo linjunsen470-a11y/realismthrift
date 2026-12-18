@@ -67,9 +67,6 @@ describe("published language URLs", () => {
       "/blog",
       "/blog/example",
       "/api/send",
-      "/api/mcp",
-      "/oauth/consent",
-      "/outreach/connect",
       "/email-preferences",
       "/search?q=shoes",
     ]) {

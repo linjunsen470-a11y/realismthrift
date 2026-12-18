@@ -220,7 +220,7 @@ test("English-only pages stay English and unpublished translations return 404", 
   for (const path of [
     "/es/blog",
     "/fr/blog/not-a-translation",
-    "/ar/oauth/consent",
+    "/ar/api/send",
     "/vi/email-preferences",
     "/de/faq",
     "/en/faq",

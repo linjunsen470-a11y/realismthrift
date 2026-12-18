@@ -46,10 +46,6 @@ export default defineConfig({
         env: {
           // Exercise production Meta behavior with all event transports intercepted.
           VERCEL_ENV: "production",
-          // Render signed-out login forms without production credentials or a session.
-          // Login POSTs are intercepted by the tests; no Supabase login is performed.
-          SUPABASE_URL: process.env.SUPABASE_URL || "https://tjbeeackrjpojejxhnzq.supabase.co",
-          SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_smoke_test_placeholder",
           NEXT_PUBLIC_ANALYTICS_ENABLED: process.env.NEXT_PUBLIC_ANALYTICS_ENABLED || "true",
           NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID || "G-TEST000001",
           NEXT_PUBLIC_GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "AW-000000001",
