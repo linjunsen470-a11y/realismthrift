@@ -1,5 +1,7 @@
 # RealismThrift 项目说明文档
 
+**交接入口**：[本地配置、Sanity 登录与 Supabase 表结构](HANDOFF.md)。
+
 本项目是 RealismThrift 的数字化官网与内容管理系统，用于展示二手服装、鞋、包批发业务，接收海外客户询盘，并维护面向采购买家的英文博客内容。
 
 ---
@@ -79,7 +81,6 @@ Vercel Preview 的询盘提交返回 503。检查生产环境时使用真实流�
 - `Company_Introduction.md`：公司介绍文档。
 - `Company_Introduction_Professional.md`：更克制、专业版本的公司介绍。
 - [knowledge/README.md](knowledge/README.md)：七份业务问答资料的索引和使用范围。
-- `plugins/`：开发信工具的私有插件与操作说明；服务实现位于 `nextjs/outreach/` 和 `nextjs/lib/outreach/`。
 - `archive/`：历史审计、临时方案和过期技术文档。本目录已加入 `.gitignore`，后续默认不纳入 Git 版本管理。
 
 ### 2. 包管理要求
@@ -119,7 +120,6 @@ pnpm build
 | 官网语言、自动选择和 SEO | [多语言说明](nextjs/docs/internationalization.md) |
 | GA4、Google Ads、Meta 与询盘归因 | [测量说明](nextjs/docs/meta-tracking.md) |
 | 询盘入库、回执和重试 | [Supabase 与 Resend](nextjs/supabase/README.md) |
-| 开发信、邮箱连接和退订 | [开发信运维](nextjs/outreach/README.md) |
 | 博客预览、查询类型生成 | [Sanity Studio](sanity/studio-realismthrift/README.md) |
 | 网站自托管字体及许可证 | [字体说明](nextjs/app/fonts/README.md) |
 

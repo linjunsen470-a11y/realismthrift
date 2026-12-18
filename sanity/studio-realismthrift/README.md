@@ -37,7 +37,7 @@ change. To publish the Studio, run `pnpm deploy`.
 
 ## Preview
 
-Sanity Presentation previews the local storefront at `http://localhost:3000` by default. Set `SANITY_STUDIO_PREVIEW_ORIGIN` to `https://www.realismthrift.com` for the production site. The allowed origins are listed in [sanity.config.ts](sanity.config.ts).
+Sanity Presentation previews the local storefront at `http://localhost:3000` by default. Set `SANITY_STUDIO_PREVIEW_ORIGIN` in `nextjs/.env.local` to `https://www.realismthrift.com` for the production site. An explicit shell value takes precedence. The allowed origins are listed in [sanity.config.ts](sanity.config.ts). See the [handoff guide](../../HANDOFF.md) for project access.
 
 ## Content Notes
 
