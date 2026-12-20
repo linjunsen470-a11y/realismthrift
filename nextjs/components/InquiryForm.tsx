@@ -13,6 +13,9 @@ import { trackEvent, trackGoogleAdsLead, trackMetaLead, trackTikTokLead } from "
 import { captureInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { localePath, type Locale } from "@/lib/i18n/routing";
 import { createTranslator, type Messages } from "@/lib/i18n/translate";
+import {
+  bags, businesses, clothes, containers, markets, mixed, ranges, validPhone,
+} from "@/lib/inquiries/intake";
 
 interface InquiryFormProps {
   locale?: Locale;
@@ -33,6 +36,8 @@ export function InquiryForm({
   showWhatsApp = false,
 }: InquiryFormProps) {
   const t = createTranslator(messages);
+  const [product, setProduct] = useState("");
+  const unit = product === clothes ? t("bales") : product === bags ? t("boxes") : t("pairs");
   const [submission, setSubmission] = useState<SubmissionState>({
     status: "idle",
   });
@@ -71,6 +76,11 @@ export function InquiryForm({
         string,
         string
       >;
+      if (!validPhone(formValues.whatsapp.trim())) {
+        setSubmission({ status: "error", message: t("Check your WhatsApp number (7–15 digits).") });
+        form.querySelector<HTMLInputElement>('input[name="whatsapp"]')?.focus();
+        return;
+      }
       const fingerprint = JSON.stringify(formValues);
 
       if (submissionAttemptRef.current?.fingerprint !== fingerprint) {
@@ -213,6 +223,53 @@ export function InquiryForm({
       }}
       aria-busy={submission.status === "loading" ? "true" : "false"}
     >
+      <div className="rt-form-group">
+        <label htmlFor={`${formId}-product`}>{t("Product Interest")} *</label>
+        <select id={`${formId}-product`} name="product" required value={product} onChange={(e) => setProduct(e.target.value)}>
+          <option value="">{t("Select product...")}</option>
+          <option value="Used Brand Clothes">{t("Used Brand Clothes")}</option>
+          <option value="Used Brand Shoes">{t("Used Brand Shoes")}</option>
+          <option value="Used Brand Bags">{t("Used Brand Bags")}</option>
+          <option value="Mixed Products">{t("Mixed Products")}</option>
+        </select>
+      </div>
+
+      <div className="rt-form-group">
+        <label htmlFor={`${formId}-business`}>{t("Business type")} *</label>
+        <select id={`${formId}-business`} name="business" required>
+          <option value="">{t("Choose one")}</option>
+          {businesses.map((item) => <option key={item} value={item}>{t(item)}</option>)}
+        </select>
+      </div>
+
+      {product === bags && (
+        <div className="rt-form-group">
+          <label htmlFor={`${formId}-market`}>{t("Sales market")} *</label>
+          <select id={`${formId}-market`} name="market" required>
+            <option value="">{t("Choose one")}</option>
+            {markets.map((item) => <option key={item} value={item}>{t(item)}</option>)}
+          </select>
+          <p className="rt-form-note">{t("Small box orders are welcome for review. Packing and minimums vary by category.")}</p>
+        </div>
+      )}
+
+      <div className="rt-form-group">
+        <label htmlFor={`${formId}-quantity`}>{t("Your Quantity")} *</label>
+        <select key={product} id={`${formId}-quantity`} name="quantity" required disabled={!product}>
+          <option value="">{product ? t("Select quantity...") : t("Select product...")}</option>
+          {ranges(product).map((range) => (
+            <option key={range} value={range}>{range} {unit}</option>
+          ))}
+          {product === mixed && <option value="Custom mix">{t("Custom mix")}</option>}
+          {containers.map((item) => <option key={item} value={item}>{t(item)}</option>)}
+        </select>
+        {product === clothes && (
+          <p className="rt-form-note">
+            {t("Standard orders start at 20 bales (about 1,000 pieces). Counts and minimums vary by category. Smaller inquiries are welcome.")}
+          </p>
+        )}
+      </div>
+
       <div className="rt-form-grid">
         <input
           type="text"
@@ -271,41 +328,28 @@ export function InquiryForm({
         </div>
 
         <div className="rt-form-group">
-          <label htmlFor={`${formId}-country`}>{t("Your Country")}</label>
+          <label htmlFor={`${formId}-country`}>{t("Your Country")} *</label>
           <input
             id={`${formId}-country`}
             name="country"
             type="text"
             autoComplete="country-name"
+            required
             maxLength={80}
             placeholder={t("Nigeria, Philippines...")}
           />
         </div>
       </div>
 
-      <div className="rt-form-group">
-        <label htmlFor={`${formId}-product`}>{t("Product Interest")}</label>
-        <select id={`${formId}-product`} name="product">
-          <option value="">{t("Select product...")}</option>
-          <option value="Used Brand Clothes">{t("Used Brand Clothes")}</option>
-          <option value="Used Brand Shoes">{t("Used Brand Shoes")}</option>
-          <option value="Used Brand Bags">{t("Used Brand Bags")}</option>
-          <option value="Mixed Products">{t("Mixed Products")}</option>
-        </select>
-      </div>
-
-      <div className="rt-form-group">
-        <label htmlFor={`${formId}-quantity`}>{t("Your Quantity")}</label>
-        <select id={`${formId}-quantity`} name="quantity">
-          <option value="">{t("Select quantity...")}</option>
-          <option value="100bales">{t("100+ bales of clothes")}</option>
-          <option value="shoes">{t("Shoes — enter the number of pairs below")}</option>
-          <option value="bags">{t("Bags — enter the number of bags below")}</option>
-          <option value="trial">{t("Trial order — confirm minimum")}</option>
-          <option value="20ft">{t("One 20 ft container")}</option>
-          <option value="40ft">{t("One 40 ft container")}</option>
-          <option value="2x40ft">{t("Two 40ft containers")}</option>
-        </select>
+      <div className="rt-form-grid">
+        <div className="rt-form-group">
+          <label htmlFor={`${formId}-company`}>{t("Company (optional)")}</label>
+          <input id={`${formId}-company`} type="text" name="company" maxLength={80} autoComplete="organization" />
+        </div>
+        <div className="rt-form-group">
+          <label htmlFor={`${formId}-profile`}>{t("Website or store page (optional)")}</label>
+          <input id={`${formId}-profile`} type="text" name="profile" maxLength={140} />
+        </div>
       </div>
 
       <div className="rt-form-group">
@@ -315,7 +359,7 @@ export function InquiryForm({
           name="message"
           rows={isSidebar ? 4 : 5}
           spellCheck={true}
-          maxLength={2000}
+          maxLength={1600}
           placeholder={t(
             "Tell us about your requirements, target market, quantity needed...",
           )}

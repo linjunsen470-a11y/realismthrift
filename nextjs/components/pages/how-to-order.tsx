@@ -189,7 +189,7 @@ export default function HowToOrderPage({
             </p>
             <div className="flex gap-2.5 flex-wrap">
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
-                {t("Clothing from 100 bales")}
+                {t("Clothing from 20 bales")}
               </span>
               <span className="bg-white border border-[#e0e0e0] text-[#333] px-3 py-1.5 rounded-sm text-[0.75rem] font-montserrat font-semibold">
                 {t("One 20 ft container")}
@@ -741,7 +741,7 @@ export default function HowToOrderPage({
               {
                 q: t("What is the minimum order quantity?"),
                 a: t(
-                  "Clothing starts at 100 bales. Shoe minimums are 100 pairs for boots or selected brands, 200 for sneakers or sandals, and 500 for mixed lots. Bags start at 100 pieces per sorted category or 200 pieces for mixed lots.",
+                  "Clothing starts at 20 bales. Shoe minimums are 100 pairs for boots or selected brands, 200 for sneakers or sandals, and 500 for mixed lots. Bags start at 100 pieces per sorted category or 200 pieces for mixed lots.",
                 ),
               },
               {

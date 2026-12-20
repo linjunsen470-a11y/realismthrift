@@ -121,9 +121,13 @@ translated; contact pages also retain the original copyable English and Chinese
 navigation/search strings. Do not translate coordinates, map IDs or contact details.
 
 Form labels and on-screen responses follow the storefront language. Customer
-acknowledgement emails use the English v1 template for every locale. Field names, product/quantity
-values, `/api/send`, submission IDs and Meta browser/server event IDs keep their
-contracts. Source paths retain `/id/contact-us` or the actual localized page.
+acknowledgement emails use the English v1 template for every locale. The wholesale form requires business type, country, product and a product-specific
+quantity range or container. Bags also require a sales market. Deploy the form
+and API together. Old open tabs may need refreshing. Labels are translated,
+while the API uses stable English business values and ranges (e.g. 20–49).
+Sales receives the grade in the existing message field. This is a provisional
+review priority only. The customer receives the quantity with its unit.
+The endpoint, submission IDs and Meta browser/server event IDs are unchanged. Source paths retain `/id/contact-us` or the actual localized page.
 GA4 does not receive contact fields or country free text. Measurement, hashing,
 email outbox/retries and utility-page exclusions are documented in
 [meta-tracking.md](meta-tracking.md). Use the same GA4 property, Google Ads destination and Meta Pixel for all
