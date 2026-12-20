@@ -1,3 +1,4 @@
+import { bags, classify, validPhone } from "./intake";
 import type { InquiryPayload } from "./types";
 
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,7 +50,7 @@ export function validateInquiryPayload(
     return { error: "Invalid submission identifier." };
   }
 
-  if (!data.name || !data.email || !data.whatsapp) {
+  if (!data.name || !data.email || !data.whatsapp || !data.country || !data.product || !data.quantity || !record.business) {
     return { error: "Missing required fields." };
   }
 
@@ -57,6 +58,28 @@ export function validateInquiryPayload(
     return { error: "Invalid email address." };
   }
 
+  if (!validPhone(data.whatsapp)) {
+    return { error: "Check your WhatsApp number (7–15 digits)." };
+  }
+
+  const business = normalizeText(record.business, 40);
+  const market = data.product === bags ? normalizeText(record.market, 40) : "";
+  const assessment = classify(data.product, data.quantity, business, market);
+  if (!assessment) return { error: "Invalid request payload." };
+
+  // Keep the existing DB and outbox schema. Only sales sees the screening notes.
+  const company = normalizeText(record.company, 80);
+  const profile = normalizeText(record.profile, 140);
+  const notes = [
+    "[Initial review " + assessment.grade + "] " + business,
+    market && "Market: " + market,
+    company && "Company: " + company,
+    profile && "Store: " + profile,
+    data.message && "Buyer: " + data.message,
+  ].filter(Boolean).join("\n");
+  if (notes.length > 2000) return { error: "Invalid request payload." };
+  data.message = notes;
+  data.quantity = assessment.units;
   return { data };
 }
 
