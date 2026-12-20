@@ -1,5 +1,6 @@
 "use client";
 
+import { attachReference, observeLanding } from "@/lib/whatsapp-client";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -106,6 +107,7 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
 
   useEffect(() => {
     captureGoogleClickIds();
+    observeLanding();
   }, [pathname, searchParams]);
 
   useEffect(() => {
@@ -170,6 +172,7 @@ function GoogleTag({ pathname, consentCopy }: { pathname: string; consentCopy: C
                   className="rounded border border-current px-4 py-2 font-semibold aria-pressed:bg-black aria-pressed:text-white"
                   onClick={() => {
                     saveMeasurementChoice(value);
+                    observeLanding();
                     window.gtag?.("consent", "update", measurementConsent(value));
                     setChoice(value);
                     if (value === "denied") clearGoogleClickIds();
@@ -276,6 +279,7 @@ function ContactClickEvents() {
         : link.closest(".rt-inquiry-form") ? "inquiry_form"
         : link.closest("footer") ? "footer"
         : link.closest("header") ? "header" : "page_content";
+      if (eventName === "whatsapp_click") attachReference(link, placement);
       trackEvent(eventName, { placement, page_path: window.location.pathname });
       trackMetaEvent("Contact");
     }
