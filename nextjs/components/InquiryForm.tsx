@@ -14,7 +14,7 @@ import { captureInquiryAdClickIds } from "@/lib/ad-click-ids";
 import { localePath, type Locale } from "@/lib/i18n/routing";
 import { createTranslator, type Messages } from "@/lib/i18n/translate";
 import {
-  bags, businesses, clothes, containers, markets, mixed, ranges, validPhone,
+  bags, businesses, clothes, containerLabels, containers, markets, mixed, ranges, validPhone,
 } from "@/lib/inquiries/intake";
 
 interface InquiryFormProps {
@@ -261,7 +261,7 @@ export function InquiryForm({
             <option key={range} value={range}>{range} {unit}</option>
           ))}
           {product === mixed && <option value="Custom mix">{t("Custom mix")}</option>}
-          {containers.map((item) => <option key={item} value={item}>{t(item)}</option>)}
+          {containers.map((item, i) => <option key={item} value={item}>{t(containerLabels[i])}</option>)}
         </select>
         {product === clothes && (
           <p className="rt-form-note">

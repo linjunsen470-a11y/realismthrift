@@ -8,7 +8,8 @@ export const businesses = [
   "Store owner", "Online seller", "Live seller", "Personal buyer",
 ];
 export const markets = ["Premium US / Europe", "Other markets"];
-export const containers = ["One 20 ft container", "One 40 ft container", "Two 40ft containers"];
+export const containers = ["20ft", "40ft", "2x40ft"];
+export const containerLabels = ["One 20 ft container", "One 40 ft container", "Two 40ft containers"];
 export const bales = ["1–5", "6–10", "11–19", "20–49", "50–99", "100–199", "200+"];
 export const boxes = ["1–2", "3–5", "6–10", "11–19", "20–49", "50+"];
 export const pairs = ["1–99", "100–199", "200–499", "500+"];
@@ -33,6 +34,7 @@ export function classify(product: string, quantity: string, business: string, ma
   let grade = "Manual review";
   let units = quantity;
   if (container) {
+    units = containerLabels[containers.indexOf(quantity)];
     if (product === clothes || product === bags) grade = "S+";
   } else if (product === clothes) {
     grade = ["D", "D", "C", "B", "A", "A+", "S"][index];

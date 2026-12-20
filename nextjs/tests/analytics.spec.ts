@@ -1,4 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
+
+async function selectWholesaleOrder(form: Locator) {
+  await form.locator('[name="country"]').fill("Chile");
+  await form.locator('[name="product"]').selectOption("Used Brand Clothes");
+  await form.locator('[name="business"]').selectOption("Wholesaler");
+  await form.locator('[name="quantity"]').selectOption("20–49");
+}
 
 const META_LEAD_EVENT_ID = "6f1e2c3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b";
 
@@ -193,6 +200,7 @@ test("a delayed Google script does not lose the first page view or a successful 
     await form.getByLabel("Your Name *").fill("Private Analytics Test");
     await form.getByLabel("Your Email *").fill("private@example.invalid");
     await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+    await selectWholesaleOrder(form);
     await form.getByLabel("Your Country").fill("private-country-free-text");
     await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
     await expect(page.getByRole("heading", { name: "Inquiry Received" })).toBeVisible();
@@ -210,7 +218,7 @@ test("a delayed Google script does not lose the first page view or a successful 
     expect(leads[0][2]).not.toHaveProperty("country");
     const pixelLeads = await metaLeads(page);
     expect(pixelLeads).toHaveLength(1);
-    expect(pixelLeads[0][2]).toEqual({ content_name: "wholesale_inquiry", content_category: "not_specified" });
+    expect(pixelLeads[0][2]).toEqual({ content_name: "wholesale_inquiry", content_category: "Used Brand Clothes" });
     expect(pixelLeads[0][3]).toEqual({ eventID: META_LEAD_EVENT_ID });
     const serialized = JSON.stringify({ ga: commands, meta: await metaCommands(page) });
     for (const privateValue of ["Private Analytics Test", "private@example.invalid", "+1 555 0199", "private-token", "private-country-free-text"]) {
@@ -288,6 +296,7 @@ test("a real landing fbclid survives page navigation and reaches the inquiry req
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const requestPromise = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const request = await requestPromise;
@@ -310,6 +319,7 @@ test("a landing gclid survives SPA navigation without writing sessionStorage bef
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const requestPromise = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const payload = (await requestPromise).postDataJSON();
@@ -333,6 +343,7 @@ test("a landing gclid survives SPA navigation without writing sessionStorage bef
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const replacedRequestPromise = page.waitForRequest(req => new URL(req.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const replacedPayload = (await replacedRequestPromise).postDataJSON();
@@ -348,6 +359,7 @@ test("a landing gclid survives SPA navigation without writing sessionStorage bef
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const declinedRequestPromise = page.waitForRequest(req => new URL(req.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const declinedPayload = (await declinedRequestPromise).postDataJSON();
@@ -373,6 +385,7 @@ test("declining measurement still withholds Google click IDs when localStorage i
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const submission = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const request = await submission;
@@ -405,6 +418,7 @@ test("a blocked cookie retains the click across SPA query navigation and the inq
   await form.getByLabel("Your Name *").fill("Private Analytics Test");
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0199");
+  await selectWholesaleOrder(form);
   const requestPromise = page.waitForRequest(request => new URL(request.url()).pathname === "/api/send");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   const request = await requestPromise;
@@ -431,8 +445,12 @@ test("only a successful inquiry records one Meta and TikTok Lead with the same I
   await form.getByLabel("Your Email *").fill("private@example.invalid");
   // Missing country codes still submit; the server independently omits phone matching.
   await form.getByLabel("Your WhatsApp *").fill("08031234567");
+  await selectWholesaleOrder(form);
   await form.getByLabel("Your Message").fill("Call me about a private order");
   await form.getByLabel("Product Interest").selectOption("Used Brand Bags");
+  await expect(form.locator('[name="quantity"]')).toHaveValue("");
+  await form.locator('[name="market"]').selectOption("Premium US / Europe");
+  await form.locator('[name="quantity"]').selectOption("1–2");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   await expect(form.getByRole("alert")).toContainText("Please try again.");
   expect(await metaLeads(page)).toHaveLength(0);
