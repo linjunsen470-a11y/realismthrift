@@ -123,16 +123,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
-    minimumCacheTTL: 2678400,
-    qualities: [75],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cdn.sanity.io',
-        port: '',
-        pathname: '/images/**',
-      },
-    ],
+    unoptimized: true,
   },
   async redirects() {
     // The Vercel apex-domain redirect must also use 308. A platform-level

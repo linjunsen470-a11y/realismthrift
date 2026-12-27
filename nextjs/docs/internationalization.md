@@ -55,12 +55,13 @@ tag on publication; the daily fallback covers missed webhooks and future
 may receive stale content while it refreshes. The first-session language
 responses described above remain personalized and `no-store`.
 
-`components/blog/SanityImage.tsx` sends responsive image requests directly to
-Sanity CDN, preserving the existing crop and aspect ratio, and serves local
-fallback images directly without Vercel image optimization. Larger local
-product and facility photos continue to use Next.js image optimization with a
-31-day `minimumCacheTTL`, while small static assets and decorative backgrounds
-are served directly.
+`components/blog/SanityImage.tsx` sends responsive `srcSet` requests with
+`auto=format` and `q=75` directly to Sanity CDN (`cdn.sanity.io`), preserving
+the existing crop and aspect ratio, and serves local fallback images directly
+without Vercel image optimization. `next.config.ts` sets `images: { unoptimized: true }`
+to keep Vercel `Image Optimization - Cache Reads` at zero; static assets in
+`nextjs/public/` are pre-sized and compressed WebP files served directly via
+Vercel Edge CDN (30-day CDN cache, 1-hour browser cache).
 Keep `sizes` aligned with the rendered width and reserve `priority` for hero images.
 
 ## Maintaining copy

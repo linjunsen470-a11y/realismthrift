@@ -50,7 +50,7 @@
 
 - 固定内容页面随代码部署更新；各语言首页、博客列表和文章使用 24 小时的缓存兜底。文章首次访问时生成缓存，新文章不需要重新部署。
 - 保留 Sanity 的 `/api/revalidate` 发布 Webhook 和签名验证。发布通知会使相关缓存失效；通知丢失或预设的 `publishedAt` 到期时，由缓存过期后的访问触发更新，可能先显示旧内容。
-- 博客图片由 Sanity CDN 按显示尺寸提供，避免再次经过 Vercel 图片优化。较大的本地展示图继续使用 Next.js 优化（缓存 TTL 31 天，兼容已有图片宽度），小尺寸静态图与装饰底图直接静态提供。
+- 博客图片由 Sanity CDN（`cdn.sanity.io`）直接按显示尺寸提供响应式 `srcSet` 和 `auto=format`，避免经过 Vercel 图片优化。为控制 Vercel Hobby 套餐的 `Image Optimization - Cache Reads` 配额，`next.config.ts` 已全局启用 `images: { unoptimized: true }`；`nextjs/public/` 中的静态图片已提前按显示槽位缩放并以高质量 WebP 压缩，直接通过 Vercel Edge CDN 分发（CDN 缓存 30 天，浏览器缓存 1 小时）。
 
 具体缓存范围与页面检查方式见[多语言与页面维护说明](nextjs/docs/internationalization.md)。
 
