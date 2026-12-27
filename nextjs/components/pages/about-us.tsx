@@ -374,7 +374,7 @@ export default function AboutUsPage({
                 ),
               },
               {
-                img: "lily.jpg",
+                img: "lily.webp",
                 name: t("Lily"),
                 role: t("Sales Consultant"),
                 desc: t(
@@ -382,7 +382,7 @@ export default function AboutUsPage({
                 ),
               },
               {
-                img: "daniel.jpg",
+                img: "daniel.webp",
                 name: t("Daniel"),
                 role: t("Bag Sorting Expert"),
                 desc: t(
@@ -390,7 +390,7 @@ export default function AboutUsPage({
                 ),
               },
               {
-                img: "vincent.jpg",
+                img: "vincent.webp",
                 name: t("Vincent"),
                 role: t("Bag Sorting Expert"),
                 desc: t(
@@ -398,13 +398,13 @@ export default function AboutUsPage({
                 ),
               },
               {
-                img: "adrian.jpg",
+                img: "adrian.webp",
                 name: t("Adrian"),
                 role: t("Shoe Sorting Expert"),
                 desc: t("Sorts used shoes and checks soles, lining, and wear."),
               },
               {
-                img: "marcus.jpg",
+                img: "marcus.webp",
                 name: t("Marcus"),
                 role: t("Clothing Sorting Expert"),
                 desc: t(
@@ -427,7 +427,6 @@ export default function AboutUsPage({
                       })}
                       fill
                       sizes="96px"
-                      unoptimized={staff.img !== "adrian.jpg" && staff.img !== "marcus.jpg"}
                       className="object-cover"
                     />
                   </div>
