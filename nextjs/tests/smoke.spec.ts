@@ -10,7 +10,16 @@ test.describe("RealismThrift smoke tests", () => {
         name: /Wholesale Used Clothes, Shoes & Bags from China/i,
       }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /View Products/i })).toBeVisible();
+    const banner = page.locator("#home");
+    const products = banner.getByRole("link", { name: /View Products/i });
+    const prices = banner.getByRole("link", { name: /Get Price List/i });
+    await expect(products).toBeVisible();
+    await expect(products).toHaveAttribute("href", "#products");
+    await expect(prices).toBeVisible();
+    await expect(prices).toHaveAttribute("href", "#contact");
+    await expect
+      .poll(() => banner.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
     await expect(page.locator("#products")).toContainText("SECOND HAND PRODUCT CATEGORIES");
     await expect(page.locator("#contact")).toContainText("GET IN TOUCH");
   });
