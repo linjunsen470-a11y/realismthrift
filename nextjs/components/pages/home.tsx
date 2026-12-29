@@ -46,8 +46,8 @@ import {
   localizeMetadata,
 } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/routing";
-import heroMain from "@/public/images/hero-main-893.webp";
-import heroMobile from "@/public/images/hero-main-480.webp";
+import heroMain from "@/public/images/hero/wholesale-1536.webp";
+import heroMobile from "@/public/images/hero/wholesale-768.webp";
 
 export function getPageMetadata(locale: Locale = "en") {
   const t = getTranslator(locale);
@@ -97,15 +97,9 @@ export default async function Home({
     ship: Ship,
     zap: Zap,
   } as const;
-  const heroTags = [
-    { label: t("Strictly Inspected"), icon: CheckCircle2 },
-    { label: t("Minimal Wear"), icon: CheckCircle2 },
-    { label: t("Vibrant Colors"), icon: Sparkles },
-    { label: t("A-Grade Quality"), icon: CheckCircle2 },
-  ];
   const trustItems = [
     { label: t("Clearly Graded Stock"), icon: CheckCircle2 },
-    { label: t("Exporting Since 2012"), icon: Zap },
+    { label: t("Strict Quality Control"), icon: ShieldCheck },
     { label: t("Container Loading Support"), icon: Ship },
     { label: t("Repeat Buyer Support"), icon: BarChart3 },
     {
@@ -236,77 +230,34 @@ export default async function Home({
       <JsonLd data={organizationSchema} />
       <JsonLd data={websiteSchema} />
       <JsonLd data={faqSchema} />
-      <section className="rt-hero" id="home" aria-label={t("Hero Section")}>
+      <section className="rt-wholesale" id="home" aria-label={t("Hero Section")}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Serve the two pre-sized WebPs directly. */}
         <img
           src={heroMain.src}
           srcSet={`${heroMobile.src} ${heroMobile.width}w, ${heroMain.src} ${heroMain.width}w`}
-          sizes="100vw"
-          alt={t(
-            "Dongguan Huihe Realismthrift Trading Co., Ltd. - China Wholesale Supplier of Sorted Second Hand Branded Clothes, Shoes, and Bags",
-          )}
+          sizes="(max-width: 767px) 100vw, 60vw"
+          alt=""
           width={heroMain.width}
           height={heroMain.height}
           decoding="async"
           fetchPriority="high"
-          className="rt-hero-bg absolute inset-0 size-full"
+          className="rt-wholesale-photo"
         />
-        <div className="rt-hero-overlay" />
         <div className="rt-container">
-          <div className="rt-hero-content rt-fade-in">
+          <div className="rt-hero-content">
             <div className="rt-hero-badge">
-              {t("Second Hand Fashion Exporter in China")}
+              {t("Exporting Since 2012")}
             </div>
-            <h1 className="rt-hero-title">
-              {t("Wholesale Used Clothes, Shoes & Bags from China")}
-            </h1>
-            <p className="rt-hero-subtitle">
-              {t("Wholesale Packing | Graded Stock | Export Support")}
-            </p>
-            <div className="rt-hero-tags">
-              {heroTags.map(({ label, icon: Icon }) => (
-                <span key={label} className="rt-hero-tag">
-                  <Icon size={14} strokeWidth={2.2} />
-                  {label}
-                </span>
-              ))}
-            </div>
+            <h1>{t("Wholesale Used Clothes, Shoes & Bags from China")}</h1>
+            <p>{t("Wholesale Packing | Graded Stock | Export Support")}</p>
             <div className="rt-hero-cta">
               <Link href="#contact" className="rt-btn-primary">
-                {t("GET LATEST WHOLESALE PRICE LIST")}
+                {t("Get Price List")}
+                <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <Link href="#products" className="rt-btn-outline">
                 {t("View Products ")}
-                <ArrowRight size={16} strokeWidth={2.25} />
               </Link>
-            </div>
-            <div className="rt-hero-stats">
-              <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value">
-                  {companyStats.facilitySize}
-                </span>
-                <span className="rt-hero-stat-label">
-                  {t("Modern Factory")}
-                </span>
-              </div>
-              <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value" dir="ltr">
-                  {companyStats.countriesCount}
-                </span>
-                <span className="rt-hero-stat-label">
-                  {t("Countries Served")}
-                </span>
-              </div>
-              <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value">{t("Repeat")}</span>
-                <span className="rt-hero-stat-label">{t("Buyer Support")}</span>
-              </div>
-              <div className="rt-hero-stat">
-                <span className="rt-hero-stat-value">{t("A-Grade")}</span>
-                <span className="rt-hero-stat-label">
-                  {t("Quality Standard")}
-                </span>
-              </div>
             </div>
           </div>
         </div>
