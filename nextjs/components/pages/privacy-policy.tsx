@@ -195,6 +195,16 @@ export default function PrivacyPolicyPage({
 
                 <h2>{t("5. Analytics and Advertising Measurement")}</h2>
                 <p>
+                  {({
+                    en: "When measurement is allowed, clicking a sales WhatsApp link adds a removable reference to the draft. We store the reference, time, entry page, current page, button location and available campaign tags and ad click IDs in Supabase to match messages to visits. A click does not tell us whether you sent the message.",
+                    es: "Si la medición está permitida, al pulsar un enlace de ventas de WhatsApp se añade al borrador una referencia que puede borrar. Guardamos en Supabase la referencia, la hora, la página de entrada, la página actual, la ubicación del botón y las etiquetas de campaña e identificadores de clic disponibles para asociar mensajes con visitas. El clic no confirma el envío.",
+                    fr: "Si la mesure est autorisée, un clic sur un lien commercial WhatsApp ajoute une référence modifiable au brouillon. Nous enregistrons dans Supabase la référence, l’heure, les pages d’entrée et de clic, la position du bouton et les paramètres de campagne et identifiants de clic disponibles pour relier les messages aux visites. Un clic ne confirme pas l’envoi.",
+                    ar: "عند السماح بالقياس، يضيف النقر على رابط مبيعات واتساب مرجعًا يمكنك حذفه من المسودة. نحفظ في Supabase المرجع والوقت وصفحتي الدخول والنقر وموضع الزر ووسوم الحملات ومعرّفات النقر المتاحة لربط الرسائل بالزيارات. لا يؤكد النقر إرسال الرسالة.",
+                    vi: "Khi được phép đo lường, liên kết WhatsApp bán hàng sẽ thêm mã tham chiếu có thể xóa vào bản nháp. Chúng tôi lưu mã, thời gian, trang đầu tiên, trang hiện tại, vị trí nút, thông số chiến dịch và mã lượt nhấp quảng cáo hiện có trong Supabase để đối chiếu tin nhắn với lượt truy cập. Nhấp không xác nhận đã gửi.",
+                    id: "Jika pengukuran diizinkan, klik tautan penjualan WhatsApp menambahkan referensi yang dapat dihapus ke draf. Kami menyimpan referensi, waktu, halaman masuk dan halaman saat ini, posisi tombol, tag kampanye dan ID klik iklan yang tersedia di Supabase untuk mencocokkan pesan dengan kunjungan. Klik tidak memastikan pesan terkirim.",
+                  })[locale]}
+                </p>
+                <p>
                   {t(
                     "Google Analytics 4 and Google Ads use cookies and ad click identifiers to measure visits and link successful inquiries to ads. In the European Economic Area, the UK and Switzerland, we ask for permission first. Elsewhere, measurement is enabled by default. You can allow or decline it in Google measurement settings in the footer. We save your choice in this browser. If you decline, Google may receive signals without measurement cookies. Ad personalization and Google Signals stay off.",
                   )}

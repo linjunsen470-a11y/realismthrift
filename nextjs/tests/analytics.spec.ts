@@ -526,3 +526,39 @@ test("contact clicks record placement once and exclude share destinations", asyn
   expect(await metaLeads(page)).toHaveLength(0);
   expect(JSON.stringify(commands)).not.toContain("private-message");
 });
+
+test("sales WhatsApp draft matches the click record and respects opt-out", async ({ page }) => {
+  const clicks: Record<string, unknown>[] = [];
+  await page.route("**/api/whatsapp-click", async route => {
+    if (route.request().method() === "POST") clicks.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.addInitScript(() => localStorage.setItem("rt-google-measurement", "granted"));
+  await page.goto("/contact-us?gclid=demo123&utm_term=wholesale+clothes");
+  await expect.poll(() => pageViews(page)).toHaveLength(1);
+  const link = page.locator(".rt-floating-whatsapp");
+  const original = await link.getAttribute("href");
+  await page.evaluate(() => {
+    document.addEventListener("click", event => {
+      event.preventDefault();
+      const anchor = event.target instanceof Element && event.target.closest("a");
+      if (anchor) document.body.dataset.observedHref = anchor.href;
+    });
+  });
+  await link.click();
+  await expect.poll(() => clicks.length).toBe(1);
+  const draft = await page.locator("body").getAttribute("data-observed-href");
+  expect(clicks[0]).toMatchObject({
+    reference: expect.stringMatching(/^GAD-[2-9A-HJ-NP-Z]{12}$/),
+    placement: "floating", landing_path: "/contact-us", page_path: "/contact-us",
+    gclid: "demo123", utm_term: "wholesale clothes",
+  });
+  expect(new URL(draft!).searchParams.get("text")).toContain("Ref: " + clicks[0].reference);
+  expect(draft).not.toContain("demo123");
+  await expect(link).toHaveAttribute("href", original!);
+  await page.evaluate(() => localStorage.setItem("rt-google-measurement", "denied"));
+  await link.press("Enter");
+  expect(await page.locator("body").getAttribute("data-observed-href")).toBe(original);
+  expect(clicks).toHaveLength(1);
+  expect(await metaLeads(page)).toHaveLength(0);
+});
