@@ -40,7 +40,7 @@ export function getPageMetadata(locale: Locale = "en") {
     createPageMetadata({
       title: t("Used Brand Clothes Wholesale | China Supplier"),
       description: t(
-        "Sorted second-hand branded clothing from China. Nike, Adidas, Zara and 200+ brands. 5-step sorting. Minimums start at 100 bales, depending on the category. Export shipping support available.",
+        "Sorted second-hand branded clothing from China. Nike, Adidas, Zara and 200+ brands. 5-step sorting. Minimums start at 20 bales, depending on the category. Export shipping support available.",
       ),
       openGraph: {
         title: t("Used Brand Clothes Wholesale | China Export Supplier"),
@@ -171,7 +171,7 @@ export default function UsedBrandClothesPage({
     {
       q: t("What is the minimum order quantity?"),
       a: t(
-        "Most clothing categories start at 100 bales. Nike or Adidas lots start at 200 bales and bulk Grade C mixes at 500. Total weight depends on the bale size.",
+        "Most clothing categories start at 20 bales. Nike or Adidas lots start at 200 bales and bulk Grade C mixes at 500. Total weight depends on the bale size.",
       ),
     },
     {
@@ -257,7 +257,7 @@ export default function UsedBrandClothesPage({
             </h1>
             <p className="text-[0.9375rem] text-white/80 font-open-sans max-w-[500px] leading-[1.75] m-0 mb-[1.75rem]">
               {t(
-                "Sorted and graded second-hand branded clothing from China. Nike, Adidas, H&M, Zara and 200+ brands. 5-step sorting. Minimums start at 100 bales, depending on the category. Export support available.",
+                "Sorted and graded second-hand branded clothing from China. Nike, Adidas, H&M, Zara and 200+ brands. 5-step sorting. Minimums start at 20 bales, depending on the category. Export support available.",
               )}
             </p>
             <div className="flex gap-[0.875rem] flex-wrap">
@@ -286,7 +286,7 @@ export default function UsedBrandClothesPage({
           {[
             { num: <bdi dir="ltr">200+</bdi>, label: t("Brands Available") },
             { num: t("A/B/C"), label: t("Quality Grades") },
-            { num: t("From 100 bales"), label: t("Min. Order") },
+            { num: t("From 20 bales"), label: t("Min. Order") },
             { num: t("7–14 days"), label: t("Order preparation") },
             { num: <bdi dir="ltr">{companyStats.countriesCount}</bdi>, label: t("Export Countries") },
             { num: t("Since 2012"), label: t("Experience") },
@@ -324,7 +324,7 @@ export default function UsedBrandClothesPage({
               <TranslatedText
                 locale={locale}
                 text={
-                  "We supply wholesale buyers, thrift store chains, market traders, and NGOs across Africa, Southeast Asia, the Middle East, Latin America, and Europe. To complement your clothing orders, we also supply wholesale {shoes} and {bags} directly from our specialized sorting lines. Whether you need a 100-bale trial order or a full 40HQ container, we coordinate sorting, packing, and export shipment planning."
+                  "We supply wholesale buyers, thrift store chains, market traders, and NGOs across Africa, Southeast Asia, the Middle East, Latin America, and Europe. To complement your clothing orders, we also supply wholesale {shoes} and {bags} directly from our specialized sorting lines. Whether you need a 20-bale trial order or a full 40HQ container, we coordinate sorting, packing, and export shipment planning."
                 }
                 values={{
                   shoes: (
@@ -980,7 +980,7 @@ export default function UsedBrandClothesPage({
                         t("Mixed Brand Clothes"),
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("45 kg"),
-                        t("100 bales"),
+                        t("20 bales"),
                         priceFormat.formatRange(1.8, 2.5),
                         "bg-white",
                       ],
@@ -996,7 +996,7 @@ export default function UsedBrandClothesPage({
                         t("Denim & Jeans Mix"),
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("45 kg"),
-                        t("100 bales"),
+                        t("20 bales"),
                         priceFormat.formatRange(2, 3),
                         "bg-white",
                       ],
@@ -1004,7 +1004,7 @@ export default function UsedBrandClothesPage({
                         t("Jackets & Coats Mix"),
                         { label: t("A/B"), bg: "bg-[#C0392B]" },
                         t("30 kg"),
-                        t("100 bales"),
+                        t("20 bales"),
                         priceFormat.formatRange(2.5, 4),
                         "bg-[#FAFAFA]",
                       ],
@@ -1012,7 +1012,7 @@ export default function UsedBrandClothesPage({
                         t("Children's Clothes Mix"),
                         { label: t("A"), bg: "bg-[#27AE60]" },
                         t("25 kg"),
-                        t("100 bales"),
+                        t("20 bales"),
                         priceFormat.formatRange(1.5, 2.2),
                         "bg-white",
                       ],
@@ -1020,7 +1020,7 @@ export default function UsedBrandClothesPage({
                         t("Mixed Brand (B-Grade)"),
                         { label: t("B"), bg: "bg-[#F0B429]" },
                         t("45 kg"),
-                        t("100 bales"),
+                        t("20 bales"),
                         priceFormat.formatRange(0.8, 1.2),
                         "bg-[#FAFAFA]",
                       ],
@@ -1131,7 +1131,7 @@ export default function UsedBrandClothesPage({
                 {t("Quick Specs")}
               </h4>
               {[
-                [t("MOQ"), t("Clothing from 100 bales")],
+                [t("MOQ"), t("Clothing from 20 bales")],
                 [t("Bale Weight"), t("25–70 kg/bale")],
                 [t("Quality"), t("A / B / C Grade")],
                 [t("Order preparation"), t("7–14 days")],

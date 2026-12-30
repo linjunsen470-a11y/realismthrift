@@ -19,6 +19,12 @@ export interface CustomerAcknowledgementEmailProps {
   quantity: string;
 }
 
+function clothingNote(product: string, quantity: string) {
+  if (product !== "Used Brand Clothes") return "";
+  if (!["1–5 bales", "6–10 bales", "11–19 bales"].includes(quantity)) return "";
+  return "Our standard clothing orders start at 20 bales (about 1,000 pieces). Actual counts and minimums vary by category. We will review your smaller request before confirming availability.";
+}
+
 function display(value: string) {
   return value || "Not specified";
 }
@@ -48,6 +54,9 @@ export function CustomerAcknowledgementEmail({
               We aim to reply within 12 hours.
             </Text>
 
+            {clothingNote(product, quantity) && (
+              <Text style={copyStyle}>{clothingNote(product, quantity)}</Text>
+            )}
             <Section style={summaryStyle}>
               <Text style={summaryTitleStyle}>Your inquiry summary</Text>
               <Text style={summaryLineStyle}><strong>Product:</strong> {display(product)}</Text>
@@ -102,6 +111,7 @@ export function customerAcknowledgementText({
     "This is an automated confirmation that we received your wholesale inquiry.",
     "Our sales team will review your requirements. We aim to reply within 12 hours.",
     "",
+    ...(clothingNote(product, quantity) ? [clothingNote(product, quantity), ""] : []),
     "YOUR INQUIRY SUMMARY",
     `Product: ${display(product)}`,
     `Quantity: ${display(quantity)}`,

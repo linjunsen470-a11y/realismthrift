@@ -173,6 +173,7 @@ for (const locale of translatedLocales) {
     const country = locale === "id" ? "Indonesia" : "Nigeria";
     await form.locator('[name="country"]').fill(country);
     await form.locator('[name="product"]').selectOption("Used Brand Clothes");
+    await form.locator('[name="business"]').selectOption("Importer");
     await form.locator('[name="quantity"]').selectOption("20ft");
     await expect(form.locator('a[href$="/privacy-policy"]')).toHaveAttribute(
       "href",
@@ -280,7 +281,7 @@ test("Arabic labels use normal tracking and quantity ranges retain their meaning
   await expect(page.locator('aside bdi[dir="ltr"]').filter({ hasText: "+86 17279444062" }))
     .toHaveCSS("direction", "ltr");
   await page.goto("/ar/how-to-order");
-  await expect(page.locator("main")).toContainText(getTranslator("ar")("Clothing from 100 bales"));
+  await expect(page.locator("main")).toContainText(getTranslator("ar")("Clothing from 20 bales"));
   await expect(page.locator("main")).not.toContainText(/≥|≤/);
   await page.goto("/ar/used-brand-shoes");
   await expect(page.locator("main")).toContainText(getTranslator("ar")("20–30 kg"));
@@ -607,6 +608,10 @@ test("localized form failures explain validation and rate limits without emittin
     await form.locator('[name="name"]').fill("Test Buyer");
     await form.locator('[name="email"]').fill("buyer@example.com");
     await form.locator('[name="whatsapp"]').fill("+234 803 123 4567");
+    await form.locator('[name="country"]').fill("Chile");
+    await form.locator('[name="business"]').selectOption("Importer");
+    await form.locator('[name="product"]').selectOption("Used Brand Clothes");
+    await form.locator('[name="quantity"]').selectOption("20–49");
     for (const [status, message] of cases) {
       await form.locator('button[type="submit"]').click();
       const expected =

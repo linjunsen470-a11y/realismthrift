@@ -72,6 +72,10 @@ test("inquiry retry preserves buyer input and the submission identifier", async 
   await form.getByLabel("Your Name *").fill("Local Test Buyer");
   await form.getByLabel("Your Email *").fill("buyer@example.com");
   await form.getByLabel("Your WhatsApp *").fill("+1 555 0100");
+  await form.locator('[name="country"]').fill("Chile");
+  await form.locator('[name="business"]').selectOption("Importer");
+  await form.locator('[name="product"]').selectOption("Used Brand Clothes");
+  await form.locator('[name="quantity"]').selectOption("20–49");
   await form.getByRole("button", { name: "SEND INQUIRY NOW" }).click();
   await expect(form.getByRole("alert")).toContainText("Please try again.");
   await expect(form.getByLabel("Your Name *")).toHaveValue("Local Test Buyer");
