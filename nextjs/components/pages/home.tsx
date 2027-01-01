@@ -46,8 +46,8 @@ import {
   localizeMetadata,
 } from "@/lib/i18n/server";
 import { localePath, type Locale } from "@/lib/i18n/routing";
-import heroMain from "@/public/images/hero/wholesale-1536.webp";
-import heroMobile from "@/public/images/hero/wholesale-768.webp";
+import heroMain from "@/public/images/hero/warehouse-banner-1920.webp";
+import heroMobile from "@/public/images/hero/warehouse-banner-768.webp";
 
 export function getPageMetadata(locale: Locale = "en") {
   const t = getTranslator(locale);
@@ -235,14 +235,17 @@ export default async function Home({
         <img
           src={heroMain.src}
           srcSet={`${heroMobile.src} ${heroMobile.width}w, ${heroMain.src} ${heroMain.width}w`}
-          sizes="(max-width: 767px) 100vw, 60vw"
-          alt=""
+          sizes="100vw"
+          alt={t("Bales of clothing beside racks of clothes, handbags and shoes")}
           width={heroMain.width}
           height={heroMain.height}
           decoding="async"
           fetchPriority="high"
           className="rt-wholesale-photo"
         />
+        <span className="rt-hero-image-note">
+          {t("AI-generated warehouse illustration")}
+        </span>
         <div className="rt-container">
           <div className="rt-hero-content">
             <div className="rt-hero-badge">
@@ -358,15 +361,12 @@ export default async function Home({
           <div className="rt-about-inner">
             <div className="rt-about-image-wrap">
               <Image
-                src="/img/wholesale-inventory.webp"
-                alt={t(
-                  "RealismThrift 15,000m² Modern Sorting Facility in China - Industrial Scale Wholesale Export Operations for Used Branded Fashion",
-                )}
-                width={760}
-                height={560}
+                src="/images/about/factory-exterior.webp"
+                alt={t("RealismThrift factory exterior and entrance")}
+                width={1280}
+                height={720}
                 sizes="(min-width: 900px) 50vw, 100vw"
                 className="rt-about-image"
-                style={{ height: "auto" }}
               />
               <div className="rt-about-image-badge">
                 {t("15,000m² Modern Facility")}
@@ -374,8 +374,8 @@ export default async function Home({
               <div className="rt-about-deco rt-about-deco-dark" />
               <div className="rt-about-deco rt-about-deco-red" />
 
-              <div className="absolute -bottom-6 right-0 hidden md:flex gap-3 bg-white p-3 rounded-[12px] shadow-xl z-20 border border-[#eee]">
-                <div className="relative w-32 h-20 rounded-[6px] overflow-hidden">
+              <div className="hidden md:flex items-center gap-3 bg-white p-3 rounded-[12px] shadow-xl border border-[#eee]">
+                <div className="relative w-32 min-w-0 h-20 rounded-[6px] overflow-hidden">
                   <Image
                     src="/images/about/working-qc-shoes.webp"
                     alt={t(
@@ -387,7 +387,7 @@ export default async function Home({
                     className="object-cover"
                   />
                 </div>
-                <div className="relative w-24 h-20 rounded-[6px] overflow-hidden">
+                <div className="relative w-24 min-w-0 h-20 rounded-[6px] overflow-hidden">
                   <Image
                     src="/images/about/working-qc-clothes.webp"
                     alt={t(

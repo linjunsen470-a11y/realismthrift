@@ -17,8 +17,11 @@ test.describe("RealismThrift smoke tests", () => {
     await expect(products).toHaveAttribute("href", "#products");
     await expect(prices).toBeVisible();
     await expect(prices).toHaveAttribute("href", "#contact");
+    await expect(banner.getByText("AI-generated warehouse illustration")).toBeVisible();
+    const photo = banner.getByRole("img", { name: /Bales of clothing/ });
+    await expect(photo).toBeVisible();
     await expect
-      .poll(() => banner.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
       .toBeGreaterThan(0);
     await expect(page.locator("#products")).toContainText("SECOND HAND PRODUCT CATEGORIES");
     await expect(page.locator("#contact")).toContainText("GET IN TOUCH");
