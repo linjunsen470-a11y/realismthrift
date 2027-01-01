@@ -150,8 +150,8 @@ export default function AboutUsPage({
                 {t("Export Countries")}
               </div>
             </div>
-            <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+            <div className="text-white [container-type:inline-size]">
+              <div className="font-montserrat text-[clamp(1rem,14cqw,1.75rem)] [overflow-wrap:anywhere] font-extrabold leading-none">
                 {t("Repeat")}
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
