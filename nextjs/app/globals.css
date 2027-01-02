@@ -689,12 +689,26 @@ html[dir="rtl"] :is(.rt-footer-note,.rt-form-note) { border-left: 0; border-inli
 .rt-wholesale-photo {
   position: absolute;
   inset-inline-end: 0;
-  width: 60%;
+  width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 60% center;
-  mask-image: linear-gradient(to right, transparent, black 38%);
+  object-position: 75% center;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 12%), rgb(0 0 0 / 28%) 53%, black 77%);
   z-index: -1;
+}
+
+.rt-hero-image-note {
+  position: absolute;
+  inset-inline-end: 1rem;
+  bottom: 0.75rem;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.78);
+  color: white;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  max-width: calc(100% - 2rem);
 }
 
 .rt-wholesale:dir(rtl) .rt-wholesale-photo,
@@ -758,14 +772,25 @@ html[dir="rtl"] :is(.rt-footer-note,.rt-form-note) { border-left: 0; border-inli
 @media (max-width: 767px) {
   .rt-wholesale {
     flex-direction: column-reverse;
+    min-height: 0;
+  }
+
+  .rt-hero-image-note {
+    position: static;
+    order: -1;
+    align-self: stretch;
+    max-width: none;
+    text-align: center;
   }
 
   .rt-wholesale-photo {
     position: static;
     width: 100%;
-    height: min(67vw, 23rem);
-    mask-image: linear-gradient(transparent, black 24%);
-    margin-top: -1rem;
+    height: auto;
+    aspect-ratio: 3 / 1;
+    object-fit: contain;
+    mask-image: none;
+    margin-top: 0;
   }
 
   .rt-hero-content {
@@ -951,21 +976,21 @@ html[dir="rtl"] :is(.rt-footer-note,.rt-form-note) { border-left: 0; border-inli
 
 .rt-about-image-wrap {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .rt-about-image {
   width: 100%;
-  height: 100%;
-  min-height: 420px;
-  object-fit: cover;
+  height: auto;
   border-radius: 4px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
 }
 
 .rt-about-image-badge {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
   padding: 0.7rem 1rem;
   border-radius: 2px;
   background: var(--color-brand-red);

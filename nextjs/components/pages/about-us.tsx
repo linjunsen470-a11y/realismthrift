@@ -34,7 +34,7 @@ export function getPageMetadata(locale: Locale = "en") {
         description: t(
           "Learn about RealismThrift's sorting facility, grading process, and export support for second-hand goods.",
         ),
-        images: ["/images/about/factory-hall.webp"],
+        images: ["/images/about/factory-exterior.webp"],
       },
       alternates: {
         canonical: "/about-us",
@@ -150,8 +150,8 @@ export default function AboutUsPage({
                 {t("Export Countries")}
               </div>
             </div>
-            <div className="text-white">
-              <div className="font-montserrat text-[1.75rem] font-extrabold leading-none">
+            <div className="text-white [container-type:inline-size]">
+              <div className="font-montserrat text-[clamp(1rem,14cqw,1.75rem)] [overflow-wrap:anywhere] font-extrabold leading-none">
                 {t("Repeat")}
               </div>
               <div className="text-[0.75rem] opacity-100 mt-1.5 tracking-wider uppercase">
@@ -452,59 +452,57 @@ export default function AboutUsPage({
           <h2>{t("Our Facility")}</h2>
           <div className="rt-section-divider" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 grid-rows-2 gap-3.5 md:h-[400px]">
-          <div className="relative rounded-[8px] overflow-hidden lg:col-span-2 row-span-2 min-h-[200px]">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+          <div className="relative rounded-[8px] overflow-hidden aspect-video md:col-span-2 md:row-span-2">
             <Image
-              src="/images/about/factory-hall.webp"
-              alt={t(
-                "RealismThrift Main Sorting Hall - 15,000m² State-of-the-Art Used Clothing Facility",
-              )}
+              src="/images/about/factory-exterior.webp"
+              alt={t("RealismThrift factory exterior and entrance")}
               fill
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover"
+              className="object-contain bg-brand-light"
             />
           </div>
-          <div className="relative rounded-[8px] overflow-hidden min-h-[190px]">
+          <div className="relative rounded-[8px] overflow-hidden min-h-[190px] md:min-h-0">
             <Image
               src="/images/about/warehouse-inventory.webp"
               alt={t(
                 "RealismThrift Massive Warehouse Inventory - Large Scale Stock of Sorted Second Hand Sneakers Ready for Wholesale Export",
               )}
               fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
+              sizes="(min-width: 768px) 25vw, 100vw"
               className="object-cover"
             />
           </div>
-          <div className="relative rounded-[8px] overflow-hidden min-h-[190px]">
+          <div className="relative rounded-[8px] overflow-hidden min-h-[190px] md:min-h-0">
             <Image
               src="/images/about/loading-dock-premium.webp"
               alt={t(
                 "RealismThrift loading dock for containers of second-hand goods",
               )}
               fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
+              sizes="(min-width: 768px) 25vw, 100vw"
               className="object-cover"
             />
           </div>
-          <div className="relative rounded-[8px] overflow-hidden min-h-[190px]">
+          <div className="relative rounded-[8px] overflow-hidden min-h-[190px] md:min-h-0">
             <Image
               src="/images/about/sorting-process.webp"
               alt={t(
                 "RealismThrift Branded Shoe Sorting Station - Strict Grade A Quality Control for Export Sneakers and Footwear",
               )}
               fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
+              sizes="(min-width: 768px) 25vw, 100vw"
               className="object-cover"
             />
           </div>
-          <div className="relative rounded-[8px] overflow-hidden min-h-[190px]">
+          <div className="relative rounded-[8px] overflow-hidden min-h-[190px] md:min-h-0">
             <Image
               src="/images/about/bag-inspection.webp"
               alt={t(
                 "RealismThrift Designer Bag Inspection Room - Professional Quality Verification for Wholesale Used Handbags and Backpacks",
               )}
               fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
+              sizes="(min-width: 768px) 25vw, 100vw"
               unoptimized
               className="object-cover"
             />
